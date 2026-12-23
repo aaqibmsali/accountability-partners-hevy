@@ -22,6 +22,7 @@ Future<void> main(List<String> arguments) async {
     await _addWidget();
     await _useWidget(story);
     await _makeSmall();
+    await _addPartners(story);
     await _signOut();
   } catch (_) {
     await _screenshot('failed');
@@ -147,6 +148,34 @@ Future<void> _makeSmall() async {
   await _shell('input keyevent KEYCODE_HOME');
   await _pause(1);
   await _screenshot('small');
+}
+
+/// The widget is still small here. A new one shows everyone's days.
+Future<void> _addPartners(Story story) async {
+  await story.twoMoreJoin();
+  await _shell('am start -n $_app/.MainActivity');
+  await _pause(2);
+  if (!(await _screen()).contains('Account')) {
+    await _shell('input keyevent KEYCODE_BACK');
+  }
+  await _tap('Check for new workouts');
+  await _find('.*max.*');
+  await _screenshot('app-partners');
+  await _shell('input keyevent KEYCODE_HOME');
+  await _find('max');
+  await _screenshot('small-partners');
+
+  // Back to the full width.
+  final (x, y) = (await _find('max')).center;
+  await _shell('input swipe $x $y $x $y 1500');
+  await _pause(2);
+  final size = RegExp(r'(\d+)x(\d+)').firstMatch(await _shell('wm size'))!;
+  final width = int.parse(size[1]!);
+  await _shell('input swipe ${width ~/ 2 - 45} $y ${width - 45} $y 1500');
+  await _pause(1);
+  await _shell('input keyevent KEYCODE_HOME');
+  await _pause(1);
+  await _screenshot('partners');
 }
 
 Future<void> _signOut() async {

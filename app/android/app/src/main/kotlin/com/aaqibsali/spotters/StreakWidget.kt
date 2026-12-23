@@ -41,10 +41,14 @@ class StreakWidget : AppWidgetProvider() {
         private const val REFRESH = "com.aaqibsali.spotters.REFRESH"
 
         /** Below this width there is no room for the days, only the counts. */
-        private const val WIDE_DP = 230
+        private const val WIDE_DP = 270
 
-        /** The height of one streak in the wide layout. */
-        private const val STREAK_DP = 132
+        /** With several partners the days share the row with a streak. */
+        private const val WIDE_LIST_DP = 310
+
+        /** The height of a row in the list of partners, and of what is around it. */
+        private const val ROW_DP = 30
+        private const val LIST_FRAME_DP = 62
 
         /** From this size, one streak is drawn larger. Android 12 or later only. */
         private const val LARGE_WIDTH_DP = 340
@@ -63,53 +67,80 @@ class StreakWidget : AppWidgetProvider() {
         private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
             val options = manager.getAppWidgetOptions(id)
             val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, WIDE_DP)
-            val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, STREAK_DP)
+            val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, LARGE_HEIGHT_DP)
 
             val root = RemoteViews(context.packageName, R.layout.widget)
             root.removeAllViews(R.id.content)
             root.setOnClickPendingIntent(R.id.widget, openApp(context))
-            val large = width >= LARGE_WIDTH_DP
-            content(context, wide = width >= WIDE_DP, large, height)
-                .forEach { root.addView(R.id.content, it) }
+            root.addView(R.id.content, content(context, width, height))
             manager.updateAppWidget(id, root)
         }
 
-        private fun content(context: Context, wide: Boolean, large: Boolean, height: Int): List<RemoteViews> {
+        private fun content(context: Context, width: Int, height: Int): RemoteViews {
             val account = Account(context)
-            if (account.token == null) return listOf(message(context, R.string.widget_connect))
+            if (account.token == null) return message(context, R.string.widget_connect)
             val home = account.home?.let(::JSONObject)
-                ?: return listOf(message(context, R.string.widget_loading))
+                ?: return message(context, R.string.widget_loading)
             if (home.optBoolean("needsReconnect")) {
-                return listOf(message(context, R.string.widget_reconnect))
+                return message(context, R.string.widget_reconnect)
             }
-            val pairs = home.getJSONArray("pairs").objects()
-            if (pairs.isEmpty()) return listOf(message(context, R.string.widget_invite))
-
             // Whatever needs doing today comes first, then the longest streak.
-            val sorted = pairs.sortedWith(
+            val pairs = home.getJSONArray("pairs").objects().sortedWith(
                 compareByDescending<JSONObject> { it.getJSONObject("reminder").getBoolean("urgent") }
                     .thenByDescending { it.getInt("streak") },
             )
-            return if (wide) {
-                val shown = sorted.take((height / STREAK_DP).coerceIn(1, 3))
-                val fits = large && height / shown.size >= LARGE_HEIGHT_DP
-                shown.mapIndexed { index, pair ->
-                    wideStreak(context, pair, refresh = index == 0, large = fits)
-                }
-            } else {
-                listOf(smallStreak(context, sorted.first()))
+            return when {
+                pairs.isEmpty() -> message(context, R.string.widget_invite)
+                pairs.size > 1 -> partners(
+                    context,
+                    pairs,
+                    days = width >= WIDE_LIST_DP,
+                    rows = ((height - LIST_FRAME_DP) / ROW_DP).coerceIn(2, 10),
+                )
+                width >= WIDE_DP -> wideStreak(
+                    context,
+                    pairs.single(),
+                    large = width >= LARGE_WIDTH_DP && height >= LARGE_HEIGHT_DP,
+                )
+                else -> smallStreak(context, pairs.single())
             }
+        }
+
+        /** You once, and then a row for each partner with the streak you share. */
+        private fun partners(
+            context: Context,
+            pairs: List<JSONObject>,
+            days: Boolean,
+            rows: Int,
+        ): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_partners)
+            reminder(context, views, pairs.first())
+            views.setOnClickPendingIntent(R.id.refresh, refresh(context))
+            views.removeAllViews(R.id.people)
+            val (me) = people(context, pairs.first())
+            views.addView(R.id.people, person(context, me.first, me.second, days))
+            val shown = pairs.take(rows - 1)
+            for (pair in shown) {
+                val (_, partner) = people(context, pair)
+                views.addView(
+                    R.id.people,
+                    person(context, partner.first, partner.second, days, pair.getInt("streak")),
+                )
+            }
+            val hidden = pairs.size - shown.size
+            views.setViewVisibility(R.id.more, if (hidden > 0) View.VISIBLE else View.GONE)
+            views.setTextViewText(R.id.more, context.getString(R.string.more, hidden))
+            return views
         }
 
         private fun wideStreak(
             context: Context,
             pair: JSONObject,
-            refresh: Boolean,
             large: Boolean,
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_streak)
             streak(context, views, pair)
-            views.setViewVisibility(R.id.refresh, if (refresh) View.VISIBLE else View.GONE)
+            views.setTextViewText(R.id.partner, pair.getString("partner"))
             views.setOnClickPendingIntent(R.id.refresh, refresh(context))
             if (large && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 views.size(R.id.flame, 28f)
@@ -120,19 +151,7 @@ class StreakWidget : AppWidgetProvider() {
             }
             views.removeAllViews(R.id.people)
             for ((name, week) in people(context, pair)) {
-                val row = RemoteViews(context.packageName, R.layout.widget_person)
-                row.setTextViewText(R.id.name, name)
-                val done = isDone(week)
-                row.setInt(R.id.person, "setBackgroundResource", if (done) R.drawable.done_row else 0)
-                val trained = week.getJSONArray("days")
-                days.forEachIndexed { index, day ->
-                    val on = trained.getBoolean(index)
-                    row.setInt(day, "setBackgroundResource", if (on) R.drawable.day_trained else 0)
-                    row.setTextColor(day, context.getColor(if (on) R.color.white else R.color.muted))
-                }
-                row.setTextViewText(R.id.count, count(week))
-                row.setTextColor(R.id.count, context.getColor(if (done) R.color.done else R.color.muted))
-                row.setContentDescription(R.id.person, "$name, ${count(week)}")
+                val row = person(context, name, week, days = true)
                 if (large && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     row.setViewLayoutHeight(R.id.person, 38f, TypedValue.COMPLEX_UNIT_DIP)
                     days.forEach { row.size(it, 27f) }
@@ -142,6 +161,34 @@ class StreakWidget : AppWidgetProvider() {
                 views.addView(R.id.people, row)
             }
             return views
+        }
+
+        /** One person's week, with the streak you share if it is given. */
+        private fun person(
+            context: Context,
+            name: String,
+            week: JSONObject,
+            days: Boolean,
+            streak: Int? = null,
+        ): RemoteViews {
+            val row = RemoteViews(context.packageName, R.layout.widget_person)
+            row.setTextViewText(R.id.name, name)
+            val done = isDone(week)
+            row.setInt(R.id.person, "setBackgroundResource", if (done) R.drawable.done_row else 0)
+            row.setViewVisibility(R.id.days, if (days) View.VISIBLE else View.GONE)
+            val trained = week.getJSONArray("days")
+            this.days.forEachIndexed { index, day ->
+                val on = trained.getBoolean(index)
+                row.setInt(day, "setBackgroundResource", if (on) R.drawable.day_trained else 0)
+                row.setTextColor(day, context.getColor(if (on) R.color.white else R.color.muted))
+            }
+            row.setTextViewText(R.id.count, count(week))
+            row.setTextColor(R.id.count, context.getColor(if (done) R.color.done else R.color.muted))
+            row.setViewVisibility(R.id.shared_streak, if (streak == null) View.GONE else View.VISIBLE)
+            row.setTextViewText(R.id.shared, "${streak ?: ""}")
+            val shared = streak?.let { ", $it ${context.getString(R.string.week_streak)}" } ?: ""
+            row.setContentDescription(R.id.person, "$name, ${count(week)}$shared")
+            return row
         }
 
         private fun smallStreak(context: Context, pair: JSONObject): RemoteViews {
@@ -163,11 +210,14 @@ class StreakWidget : AppWidgetProvider() {
             return views
         }
 
-        /** The parts that both layouts share. */
+        /** The parts that both layouts for one partner share. */
         private fun streak(context: Context, views: RemoteViews, pair: JSONObject) {
-            val reminder = pair.getJSONObject("reminder")
             views.setTextViewText(R.id.streak, pair.getInt("streak").toString())
-            views.setTextViewText(R.id.partner, pair.getString("partner"))
+            reminder(context, views, pair)
+        }
+
+        private fun reminder(context: Context, views: RemoteViews, pair: JSONObject) {
+            val reminder = pair.getJSONObject("reminder")
             views.setTextViewText(R.id.reminder, reminder.getString("text"))
             views.setTextColor(
                 R.id.reminder,

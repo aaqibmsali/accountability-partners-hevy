@@ -21,6 +21,7 @@ final class WidgetTests: XCTestCase {
     signInAndPair()
     addWidget()
     useWidget()
+    addPartners()
     signOut()
   }
 
@@ -94,6 +95,21 @@ final class WidgetTests: XCTestCase {
     sleep(4)
     outside("stop")
     outside("picture/\(name)")
+  }
+
+  private func addPartners() {
+    outside("two-more-join")
+    tap("Check for new workouts", in: app)
+    find("max", in: app)
+    sleep(1)
+    outside("picture/app-partners")
+    XCUIDevice.shared.press(.home)
+    tap("Check for new workouts", in: homeScreen)
+    find("max, 1/1", in: homeScreen)
+    find("jo, 3/4, 2 week streak", in: homeScreen)
+    sleep(2)
+    outside("picture/partners")
+    app.activate()
   }
 
   private func signOut() {

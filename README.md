@@ -45,8 +45,8 @@ adb reverse tcp:8080 tcp:8080 && adb reverse tcp:9090 tcp:9090
 cd app && flutter run
 ```
 
-The widget comes in small and wide sizes, and the largest fits more than one
-partner. A refresh button asks for news at once. Otherwise Android asks about
+With one partner, the widget shows that streak large. With more, it lists as many
+partners as fit, whoever needs you today first. A refresh button asks for news at once. Otherwise Android asks about
 every 15 minutes, the most often it allows. iOS decides for itself, usually a few
 times an hour at most.
 

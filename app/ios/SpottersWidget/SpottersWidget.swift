@@ -59,15 +59,48 @@ struct StreakView: View {
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     case .streaks(let pairs):
-      if family == .systemSmall {
-        SmallStreak(pair: pairs[0])
-      } else {
-        VStack(spacing: 14) {
-          ForEach(pairs.prefix(family == .systemLarge ? 2 : 1)) { pair in
-            WideStreak(pair: pair, refresh: pair.id == pairs[0].id)
+      if pairs.count > 1 {
+        // As many partners as fit.
+        ViewThatFits(in: .vertical) {
+          ForEach((1...min(pairs.count, 9)).reversed(), id: \.self) { shown in
+            Partners(pairs: pairs, shown: shown, showsDays: family != .systemSmall)
           }
         }
         .frame(maxHeight: .infinity)
+      } else if family == .systemSmall {
+        SmallStreak(pair: pairs[0])
+      } else {
+        WideStreak(pair: pairs[0])
+      }
+    }
+  }
+}
+
+/// You once, and then a row for each partner with the streak you share.
+struct Partners: View {
+  let pairs: [Home.Pair]
+  let shown: Int
+  let showsDays: Bool
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      HStack(spacing: 8) {
+        ReminderText(reminder: pairs[0].reminder, size: showsDays ? 15 : 13)
+          .lineLimit(showsDays ? 1 : 2)
+          .minimumScaleFactor(0.85)
+        Spacer(minLength: 0)
+        if shown < pairs.count {
+          Text("\(pairs.count - shown) more").font(.system(size: 13)).foregroundStyle(Color.muted)
+        }
+        RefreshButton()
+      }
+      VStack(spacing: 0) {
+        PersonRow(name: "You", week: pairs[0].thisWeek.me, showsDays: showsDays, padding: 1)
+        ForEach(pairs.prefix(shown)) { pair in
+          PersonRow(
+            name: pair.partner, week: pair.thisWeek.partner, streak: pair.streak,
+            showsDays: showsDays, padding: 1)
+        }
       }
     }
   }
@@ -75,7 +108,6 @@ struct StreakView: View {
 
 struct WideStreak: View {
   let pair: Home.Pair
-  let refresh: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
@@ -83,7 +115,7 @@ struct WideStreak: View {
         StreakCount(streak: pair.streak, size: 26)
         Spacer()
         Text(pair.partner).font(.system(size: 15)).foregroundStyle(Color.muted)
-        if refresh { RefreshButton() }
+        RefreshButton()
       }
       VStack(spacing: 0) {
         ForEach(pair.people, id: \.name) { person in
@@ -98,19 +130,33 @@ struct WideStreak: View {
 struct PersonRow: View {
   let name: String
   let week: Home.Week
+  var streak: Int?
+  var showsDays = true
+  var padding: CGFloat = 3
 
   private let letters = ["M", "T", "W", "T", "F", "S", "S"]
+  /// Of a day's circle. Rows in a list of partners are a little lower.
+  private var size: CGFloat { padding < 3 ? 22 : 24 }
 
   var body: some View {
     HStack(spacing: 3) {
       Text(name).font(.system(size: 14)).foregroundStyle(.white)
       Spacer(minLength: 4)
-      ForEach(0..<7, id: \.self) { day in
-        Text(letters[day])
-          .font(.system(size: 12, weight: .medium))
-          .foregroundStyle(week.days[day] ? .white : Color.muted)
-          .frame(width: 24, height: 24)
-          .background(week.days[day] ? Color.hevyBlue : .clear, in: Circle())
+      if let streak {
+        HStack(spacing: 2) {
+          Image(systemName: "flame.fill").font(.system(size: 12)).foregroundStyle(Color.flame)
+          Text("\(streak)").font(.system(size: 14, weight: .bold)).foregroundStyle(.white)
+        }
+        .padding(.trailing, 4)
+      }
+      if showsDays {
+        ForEach(0..<7, id: \.self) { day in
+          Text(letters[day])
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(week.days[day] ? .white : Color.muted)
+            .frame(width: size, height: size)
+            .background(week.days[day] ? Color.hevyBlue : .clear, in: Circle())
+        }
       }
       Text(week.count)
         .font(.system(size: 14, weight: .bold))
@@ -119,11 +165,12 @@ struct PersonRow: View {
     }
     .lineLimit(1)
     .padding(.horizontal, 6)
-    .padding(.vertical, 3)
+    .padding(.vertical, padding)
     .background(week.isDone ? Color.doneRow : .clear, in: RoundedRectangle(cornerRadius: 6))
     .padding(.horizontal, -6)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(name), \(week.count)")
+    .accessibilityLabel(
+      "\(name), \(week.count)" + (streak.map { ", \($0) week streak" } ?? ""))
   }
 }
 

@@ -36,6 +36,8 @@ Future<void> main(List<String> arguments) async {
         await story.alexTrains();
       case ['alex-is-late']:
         await story.alexIsLate();
+      case ['two-more-join']:
+        await story.twoMoreJoin();
       case ['picture', final name]:
         await Process.run('xcrun', [
           ...['simctl', 'io', simulator, 'screenshot'],

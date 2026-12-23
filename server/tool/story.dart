@@ -13,7 +13,7 @@ import 'package:spotters_server/fake_hevy.dart';
 final _server = Uri.parse('http://localhost:8080');
 
 class Story {
-  Story._(this._hevy, this._hevyServer, this._database);
+  Story._(this._earlier, this._hevy, this._hevyServer, this._database);
 
   /// Starts the stand-in for Hevy. The app's server must be running already.
   static Future<Story> start() async {
@@ -31,16 +31,20 @@ class Story {
     hevy
       ..addPerson('alex')
       ..addPerson('sam')
+      ..addPerson('jo')
+      ..addPerson('max')
       ..logWorkout('alex', earlier[0])
       ..logWorkout('alex', earlier[1])
       ..logWorkout('sam', earlier[1]);
     return Story._(
+      earlier,
       hevy,
       await io.serve(hevy.handler, InternetAddress.loopbackIPv4, 9090),
       await Connection.openFromUrl(env['DATABASE_URL']!),
     );
   }
 
+  final List<DateTime> _earlier;
   final FakeHevy _hevy;
   final HttpServer _hevyServer;
   final Connection _database;
@@ -53,7 +57,7 @@ class Story {
   /// Sam accepts the invite that alex just made, with a goal of 2 days.
   Future<void> samJoins() async {
     final invites = await _database.execute('select code from invites');
-    await _joinAs('sam', invites.single.first! as String);
+    await _joinAs('sam', invites.single.first! as String, goal: 2);
     // Four earlier weeks, as if they had been partners for longer.
     await _database.execute(
       "update pairs set created_at = now() - interval '28 days'",
@@ -66,6 +70,42 @@ class Story {
       "date_trunc('week', now()) - n * interval '1 day' + interval '12 hours' "
       'from users, generate_series(1, 28) n where n % 7 in (1, 3, 5)',
     );
+  }
+
+  /// Jo and max become partners too, and alex is back to 3 days a week.
+  Future<void> twoMoreJoin() async {
+    await _database.execute(
+      "update goals set days = 3 where user_id = 'id-alex'",
+    );
+    for (final day in _earlier.take(2)) {
+      _hevy.logWorkout('alex', day);
+    }
+    for (final (name, goal, weeks) in [('jo', 4, 2), ('max', 1, 0)]) {
+      await _database.execute(
+        "insert into invites values ('invite-for-$name', 'id-alex', "
+        "now() + interval '1 day')",
+      );
+      await _joinAs(name, 'invite-for-$name', goal: goal);
+      await _database.execute(
+        "update pairs set created_at = now() - interval '${7 * weeks} days' "
+        "where 'id-$name' in (user_a, user_b)",
+      );
+      await _database.execute(
+        "insert into goals values ('id-$name', "
+        "date_trunc('week', now())::date - 35, $goal)",
+      );
+      await _database.execute(
+        "insert into workouts select 'id-$name', 'earlier-' || n, "
+        "date_trunc('week', now()) - n * interval '1 day' "
+        "+ interval '12 hours' from generate_series(1, 28) n where n % 7 < 4",
+      );
+    }
+    _hevy
+      ..logWorkout('jo', _earlier[0])
+      ..logWorkout('jo', _earlier[1]);
+    await _train('jo');
+    await _train('max');
+    await _hevy.announce('alex', _hevy.people['alex']!.workouts.last);
   }
 
   Future<void> samTrains() => _train('sam');
@@ -94,7 +134,11 @@ class Story {
       _hevy.announce(username, _hevy.logWorkout(username, DateTime.now()));
 
   /// The partner uses the website.
-  Future<void> _joinAs(String username, String invite) async {
+  Future<void> _joinAs(
+    String username,
+    String invite, {
+    required int goal,
+  }) async {
     final client = http.Client();
     final cookies = <String, String>{};
     Future<http.Response> send(String method, Uri uri, [Object? body]) async {
@@ -128,7 +172,7 @@ class Story {
         queryParameters: {'state': state, 'code': _hevy.codeFor(username)},
       ),
     );
-    await send('PUT', _server.resolve('/api/goal'), {'days': 2});
+    await send('PUT', _server.resolve('/api/goal'), {'days': goal});
     await send('POST', _server.resolve('/api/invites/$invite/accept'));
     client.close();
   }

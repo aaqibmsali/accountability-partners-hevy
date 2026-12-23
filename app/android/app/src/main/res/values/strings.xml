@@ -8,5 +8,6 @@
     <string name="widget_loading">Getting your streaks</string>
     <string name="widget_reconnect">Open Spotters to connect Hevy again</string>
     <string name="widget_invite">Open Spotters to invite a partner</string>
+    <string name="more">%d more</string>
     <string name="week_streak">week streak</string>
 </resources>
