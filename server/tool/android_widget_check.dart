@@ -47,6 +47,9 @@ Future<void> main(List<String> arguments) async {
 Future<void> _signInAndPair(Story story) async {
   await _adb(['reverse', 'tcp:8080', 'tcp:8080']);
   await _adb(['reverse', 'tcp:9090', 'tcp:9090']);
+  // A slow emulator can say that its own launcher isn't responding, on top of
+  // everything else.
+  await _shell('settings put global hide_error_dialogs 1');
   // Skips Chrome's welcome pages.
   await _shell(
     "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' "
