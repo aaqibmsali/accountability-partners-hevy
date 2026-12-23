@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -7,17 +8,32 @@ import 'api.dart';
 import 'connect_page.dart';
 import 'goal_picker.dart';
 import 'home_page.dart';
+import 'phone.dart';
 import 'theme.dart';
 
-void main() => runApp(
-  App(
-    api: Api(http.Client(), Uri.base),
-    startUri: Uri.base,
-    timeZone: () async => (await FlutterTimezone.getLocalTimezone()).identifier,
-    open: (path) =>
-        launchUrl(Uri.base.resolve(path), webOnlyWindowName: '_self'),
-  ),
+/// Where a phone finds the server. A browser is already on it.
+const _serverUrl = String.fromEnvironment(
+  'SERVER_URL',
+  defaultValue: 'http://localhost:8080',
 );
+
+void main() {
+  final server = kIsWeb ? Uri.base : Uri.parse(_serverUrl);
+  runApp(
+    App(
+      api: Api(http.Client(), server),
+      startUri: server,
+      phone: kIsWeb ? null : const Phone(_serverUrl),
+      timeZone: () async =>
+          (await FlutterTimezone.getLocalTimezone()).identifier,
+      open: (path) => launchUrl(
+        server.resolve(path),
+        mode: LaunchMode.externalApplication,
+        webOnlyWindowName: '_self',
+      ),
+    ),
+  );
+}
 
 class App extends StatelessWidget {
   const App({
@@ -26,6 +42,7 @@ class App extends StatelessWidget {
     required this.startUri,
     required this.timeZone,
     required this.open,
+    this.phone,
   });
 
   final Api api;
@@ -36,6 +53,9 @@ class App extends StatelessWidget {
 
   /// Leaves the app for another address on the same server.
   final ValueChanged<String> open;
+
+  /// Null in a browser.
+  final Phone? phone;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -59,21 +79,44 @@ class _StartState extends State<_Start> {
   late final AppLifecycleListener _lifecycle;
   late final String? _invite = widget.app.startUri.queryParameters['invite'];
 
+  static const _notConnected =
+      'Hevy didn\'t connect. Try again, and choose to allow access.';
+
   bool _loading = true;
   Home? _home;
   String? _inviteFrom;
   String? _problem;
+  bool _canAddWidget = false;
 
   Api get _api => widget.app.api;
+  Phone? get _phone => widget.app.phone;
 
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onResume: _refresh);
     if (widget.app.startUri.queryParameters['signin'] == 'failed') {
-      _problem = 'Hevy didn\'t connect. Try again, and choose to allow access.';
+      _problem = _notConnected;
     }
-    _load();
+    _start();
+  }
+
+  Future<void> _start() async {
+    await _phone?.start(_api, _finishSignIn);
+    await _load();
+  }
+
+  Future<void> _finishSignIn(Uri link) async {
+    setState(() {
+      _loading = true;
+      _problem = null;
+    });
+    try {
+      if (!await _phone!.finishSignIn(_api, link)) _problem = _notConnected;
+    } on ApiError catch (error) {
+      _problem = error.message;
+    }
+    await _load();
   }
 
   @override
@@ -95,6 +138,7 @@ class _StartState extends State<_Start> {
       await _api.setTimeZone(await widget.app.timeZone());
       _home = await _api.home();
       _tellProblem();
+      await _checkWidget();
     } on ApiError catch (error) {
       if (!error.signedOut) _problem = error.message;
     }
@@ -109,26 +153,41 @@ class _StartState extends State<_Start> {
     showMessage(context, problem);
   }
 
+  /// Gives the home screen widget the same news as the app.
+  Future<void> _checkWidget() async {
+    final phone = _phone;
+    if (phone == null) return;
+    await phone.updateWidget();
+    _canAddWidget = await phone.canAddWidget();
+  }
+
   Future<void> _refresh() async {
     if (_home == null) return;
     try {
       final home = await _api.home();
+      await _checkWidget();
       if (mounted) setState(() => _home = home);
     } on ApiError catch (error) {
       if (!mounted) return;
       if (error.signedOut) {
-        setState(() => _home = null);
+        await _signedOut();
       } else {
         showMessage(context, error.message);
       }
     }
   }
 
-  void _connect() => widget.app.open(
-    _invite == null
-        ? '/auth/login'
-        : '/auth/login?invite=${Uri.encodeQueryComponent(_invite)}',
+  Future<void> _connect() async => widget.app.open(
+    await _phone?.signInPath() ??
+        (_invite == null
+            ? '/auth/login'
+            : '/auth/login?invite=${Uri.encodeQueryComponent(_invite)}'),
   );
+
+  Future<void> _signedOut() async {
+    await _phone?.signOut(_api);
+    if (mounted) setState(() => _home = null);
+  }
 
   Future<void> _saveFirstGoal(int days) async {
     try {
@@ -194,7 +253,8 @@ class _StartState extends State<_Start> {
       home: home,
       onRefresh: _refresh,
       onReconnect: _connect,
-      onSignedOut: () => widget.app.open('/'),
+      onSignedOut: _signedOut,
+      onAddWidget: _canAddWidget ? _phone?.addWidget : null,
       inviteFrom: _inviteFrom,
       onAcceptInvite: _acceptInvite,
       onDismissInvite: () => widget.app.open('/'),

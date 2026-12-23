@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:postgres/postgres.dart' hide Session;
@@ -331,6 +332,16 @@ void main() {
       );
     });
 
+    test('lasts as long as someone keeps using it', () async {
+      final alex = await connect('alex');
+      now = now.add(const Duration(days: 40));
+      await alex.json('GET', '/api/home');
+      now = now.add(const Duration(days: 40));
+      await alex.json('GET', '/api/home');
+      now = now.add(const Duration(days: 61));
+      await alex.json('GET', '/api/home', status: 401);
+    });
+
     test('signing out ends the session', () async {
       final alex = await connect('alex');
       final kept = Map.of(alex.cookies);
@@ -439,6 +450,73 @@ void main() {
       }
       expect(((await alex.home())['thisWeek'] as Map)['goal'], 1);
       expect(await store.trainings('id-alex'), hasLength(1));
+    });
+  });
+
+  group('the Android app', () {
+    final challenge = sha256.convert(utf8.encode('secret')).toString();
+
+    Future<Uri> signIn(String username) async {
+      final browser = Browser(app);
+      final login = await browser.send('GET', '/auth/login?app=$challenge');
+      final state = Uri.parse(
+        login.headers['location']!,
+      ).queryParameters['state'];
+      final page = await browser.send(
+        'GET',
+        '/auth/callback?state=$state&code=${fake.codeFor(username)}',
+      );
+      expect(browser.cookies, isNot(contains('session')));
+      final html = await page.readAsString();
+      return Uri.parse(RegExp('href="([^"]+)"').firstMatch(html)![1]!);
+    }
+
+    test('signs in through the browser and reads the widget data', () async {
+      log('alex', 0);
+      await partners(alex: 3);
+      final link = await signIn('alex');
+      expect(link.scheme, 'spotters');
+      final body = {'code': link.queryParameters['code'], 'verifier': 'secret'};
+      final phone = Browser(app);
+      final session = await phone.json('POST', '/api/app-session', body: body);
+      expect(phone.cookies, isEmpty);
+
+      final response = await phone.send(
+        'GET',
+        '/api/home',
+        headers: {'authorization': 'Bearer ${session['token']}'},
+      );
+      final home = jsonDecode(await response.readAsString());
+      final pair = pairIn(home as Map<String, dynamic>);
+      expect(pair['reminder'], {
+        'text': 'Train 2 more days by Sunday',
+        'urgent': false,
+      });
+      expect(((pair['thisWeek'] as Map)['me'] as Map)['goal'], 3);
+
+      // The code only works once.
+      await phone.json('POST', '/api/app-session', body: body, status: 400);
+    });
+
+    test('is the only one that can use the code', () async {
+      final link = await signIn('alex');
+      final code = link.queryParameters['code'];
+      await Browser(app).json(
+        'POST',
+        '/api/app-session',
+        body: {'code': code, 'verifier': 'a guess'},
+        status: 400,
+      );
+    });
+
+    test('hears about it when someone says no', () async {
+      final browser = Browser(app);
+      await browser.send('GET', '/auth/login?app=$challenge');
+      final page = await browser.send('GET', '/auth/callback?error=no');
+      expect(
+        await page.readAsString(),
+        contains('spotters://signed-in?failed'),
+      );
     });
   });
 

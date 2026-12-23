@@ -1,6 +1,7 @@
 import 'package:timezone/timezone.dart' as tz;
 
 import 'hevy.dart';
+import 'reminder.dart';
 import 'secrets.dart';
 import 'store.dart';
 import 'streak.dart';
@@ -25,6 +26,7 @@ class Service {
        _clock = clock ?? DateTime.now;
 
   static const sessionLength = Duration(days: 60);
+  static const appCodeLength = Duration(minutes: 5);
   static const inviteLength = Duration(days: 7);
 
   /// How much history to read when someone first connects.
@@ -46,7 +48,39 @@ class Service {
   // Signing in
 
   /// Finishes a Hevy sign-in and returns a new session token.
-  Future<String> signIn(String code) async {
+  Future<String> signIn(String code) async =>
+      _startSession(await _connect(code));
+
+  /// Finishes a sign-in that the Android app started. The browser can only
+  /// hand the app a link, and other apps could claim that link too. So it holds
+  /// a short-lived code that is useless without the app's own secret.
+  Future<String> signInForApp(String code, String challenge) async {
+    final userId = await _connect(code);
+    final appCode = randomToken();
+    await _store.createAppCode(
+      sha256Hex(appCode),
+      userId,
+      challenge,
+      _now.add(appCodeLength),
+    );
+    return appCode;
+  }
+
+  /// Swaps the code from [signInForApp] for a session token.
+  Future<String> finishAppSignIn(String appCode, String verifier) async {
+    final userId = await _store.useAppCode(
+      sha256Hex(appCode),
+      sha256Hex(verifier),
+      _now,
+    );
+    if (userId == null) {
+      throw Refused(400, 'That sign-in has expired. Connect again.');
+    }
+    return _startSession(userId);
+  }
+
+  /// Saves someone's Hevy tokens and returns their id.
+  Future<String> _connect(String code) async {
     final tokens = await _hevy.exchangeCode(code);
     var id = tokens.userId;
     var username = tokens.username;
@@ -62,14 +96,26 @@ class Service {
       refreshToken: await _cipher.encrypt(tokens.refresh),
       expiresAt: _now.add(tokens.lifetime),
     );
+    return id;
+  }
+
+  Future<String> _startSession(String userId) async {
     await _store.deleteExpired(_now);
     final session = randomToken();
-    await _store.createSession(sha256Hex(session), id, _now.add(sessionLength));
+    await _store.createSession(
+      sha256Hex(session),
+      userId,
+      _now.add(sessionLength),
+    );
     return session;
   }
 
   Future<User?> userForSession(String token) async {
-    final id = await _store.sessionUser(sha256Hex(token), _now);
+    final id = await _store.useSession(
+      sha256Hex(token),
+      _now,
+      _now.add(sessionLength),
+    );
     return id == null ? null : _store.user(id);
   }
 
@@ -198,6 +244,16 @@ class Service {
       b: partner,
       now: now,
     );
+    final today = localDay(now, me.location);
+    final thisWeek = me.currentWeek(now);
+    final current = streak.weeks.lastWhere((w) => !w.week.isAfter(thisWeek));
+    final reminder = reminderFor(
+      streak: streak,
+      partner: partnerUser.username,
+      partnerNeedsReconnect: partnerUser.needsReconnect,
+      today: today,
+      week: thisWeek,
+    );
     final weeks = streak.weeks;
     final shown = weeks.skip(
       weeks.length > _shownWeeks ? weeks.length - _shownWeeks : 0,
@@ -208,6 +264,12 @@ class Service {
       'partnerNeedsReconnect': partnerUser.needsReconnect,
       'streak': streak.current,
       'best': streak.best,
+      // The next two are for the home screen widget.
+      'reminder': {'text': reminder.text, 'urgent': reminder.urgent},
+      'thisWeek': {
+        'me': _personWeek(current.a),
+        'partner': _personWeek(current.b),
+      },
       'weeks': [
         for (final week in shown)
           {

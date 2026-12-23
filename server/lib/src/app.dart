@@ -14,7 +14,11 @@ import 'store.dart';
 
 const _sessionCookie = 'session';
 const _stateCookie = 'oauth_state';
+const _appCookie = 'oauth_app';
 const _maxBody = 64 * 1024;
+
+/// The hex SHA-256 of a secret that only the Android app knows.
+final _challenge = RegExp(r'^[0-9a-f]{64}$');
 final _inviteCode = RegExp(r'^[A-Za-z0-9_-]{10,40}$');
 
 /// All of the server's routes.
@@ -43,7 +47,7 @@ Handler buildApp(Config config, Service service, HevyClient hevy) {
   Future<Response> Function(Request) signedIn(
     Future<Response> Function(Request request, User user) handler,
   ) => (request) async {
-    final token = _cookies(request)[_sessionCookie];
+    final token = _sessionToken(request);
     final user = token == null ? null : await service.userForSession(token);
     if (user == null) throw Refused(401, 'Connect with Hevy first.');
     return handler(request, user);
@@ -55,10 +59,17 @@ Handler buildApp(Config config, Service service, HevyClient hevy) {
       final invite = request.url.queryParameters['invite'] ?? '';
       final state = randomToken();
       final kept = _inviteCode.hasMatch(invite) ? '$state.$invite' : state;
+      const age = Duration(minutes: 10);
+      final app = request.url.queryParameters['app'] ?? '';
       return Response.found(
         hevy.signInUrl(state),
         headers: {
-          'set-cookie': cookie(_stateCookie, kept, const Duration(minutes: 10)),
+          'set-cookie': [
+            cookie(_stateCookie, kept, age),
+            _challenge.hasMatch(app)
+                ? cookie(_appCookie, app, age)
+                : cookie(_appCookie, '', Duration.zero),
+          ],
         },
       );
     })
@@ -68,13 +79,20 @@ Handler buildApp(Config config, Service service, HevyClient hevy) {
       final backToInvite = {if (kept.length == 2) 'invite': kept[1]};
       final clearState = cookie(_stateCookie, '', Duration.zero);
       final code = query['code'];
+      final app = _cookies(request)[_appCookie] ?? '';
+      Response failed() => app.isEmpty
+          ? goHome({...backToInvite, 'signin': 'failed'}, [clearState])
+          : _openApp({'failed': '1'});
       if (code == null ||
           kept.first.isEmpty ||
           !constantTimeEquals(kept.first, query['state'] ?? '')) {
         // They said no on Hevy's page, or this link wasn't started here.
-        return goHome({...backToInvite, 'signin': 'failed'}, [clearState]);
+        return failed();
       }
       try {
+        if (app.isNotEmpty) {
+          return _openApp({'code': await service.signInForApp(code, app)});
+        }
         final session = await service.signIn(code);
         return goHome(backToInvite, [
           clearState,
@@ -82,7 +100,7 @@ Handler buildApp(Config config, Service service, HevyClient hevy) {
         ]);
       } on Exception catch (error) {
         print('Sign-in failed: ${error.runtimeType}');
-        return goHome({...backToInvite, 'signin': 'failed'}, [clearState]);
+        return failed();
       }
     })
     ..post('/webhook/hevy', (Request request) async {
@@ -154,10 +172,19 @@ Handler buildApp(Config config, Service service, HevyClient hevy) {
         return _json({});
       })(request);
     })
+    ..post('/api/app-session', (Request request) async {
+      final body = _decodeObject(await _readBody(request));
+      return _json({
+        'token': await service.finishAppSignIn(
+          '${body['code']}',
+          '${body['verifier']}',
+        ),
+      });
+    })
     ..post(
       '/api/sign-out',
       signedIn((request, _) async {
-        await service.signOut(_cookies(request)[_sessionCookie]!);
+        await service.signOut(_sessionToken(request)!);
         return _signedOut(cookie(_sessionCookie, '', Duration.zero));
       }),
     )
@@ -191,6 +218,41 @@ Response _json(Map<String, dynamic> body, {int status = 200}) => Response(
 
 Response _signedOut(String clearedCookie) =>
     _json({}).change(headers: {'set-cookie': clearedCookie});
+
+/// Sends the browser back to the Android app. The button is for browsers that
+/// only open an app after a tap.
+Response _openApp(Map<String, String> query) {
+  final link = const HtmlEscape(HtmlEscapeMode.attribute).convert(
+    Uri(
+      scheme: 'spotters',
+      host: 'signed-in',
+      queryParameters: query,
+    ).toString(),
+  );
+  return Response.ok(
+    '<!doctype html><html lang="en"><head><title>Spotters</title>'
+    '<meta name="viewport" content="width=device-width">'
+    '<meta http-equiv="refresh" content="0;url=$link">'
+    '<style>body{background:#000;color:#fff;font:17px system-ui;'
+    'margin:96px 20px;text-align:center}a{display:block;background:#008bff;'
+    'color:#fff;padding:14px;border-radius:8px;text-decoration:none;'
+    'margin-top:24px}</style></head>'
+    '<body>Going back to Spotters<a href="$link">Open Spotters</a></body>'
+    '</html>',
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+  );
+}
+
+/// The Android app and its widget send a header. Browsers send a cookie.
+String? _sessionToken(Request request) {
+  final header = request.headers['authorization'] ?? '';
+  return header.startsWith('Bearer ')
+      ? header.substring(7)
+      : _cookies(request)[_sessionCookie];
+}
 
 Map<String, String> _cookies(Request request) {
   final cookies = <String, String>{};

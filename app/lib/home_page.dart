@@ -18,6 +18,7 @@ class HomePage extends StatelessWidget {
     this.inviteFrom,
     this.onAcceptInvite,
     this.onDismissInvite,
+    this.onAddWidget,
   });
 
   final Api api;
@@ -30,6 +31,9 @@ class HomePage extends StatelessWidget {
   final String? inviteFrom;
   final VoidCallback? onAcceptInvite;
   final VoidCallback? onDismissInvite;
+
+  /// Set when the phone can add the widget and doesn't have it yet.
+  final VoidCallback? onAddWidget;
 
   /// Runs [action] and shows the reason if it fails.
   Future<bool> _try(
@@ -201,6 +205,14 @@ class HomePage extends StatelessWidget {
               action: 'Start the streak',
               onPressed: onAcceptInvite,
               onDismiss: onDismissInvite,
+            ),
+          if (home.pairs.isNotEmpty && onAddWidget != null)
+            _Notice(
+              text:
+                  'See your streaks on your home screen, without opening the '
+                  'app.',
+              action: 'Add the widget',
+              onPressed: onAddWidget,
             ),
           const SizedBox(height: 4),
           if (home.pairs.isEmpty) ...[

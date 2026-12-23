@@ -1,12 +1,14 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:spotters/api.dart';
 import 'package:spotters/main.dart';
 import 'package:spotters/pair_view.dart';
+import 'package:spotters/phone.dart';
 
 /// Seven days with the first [trained] of them trained.
 Map<String, dynamic> person(int? goal, int trained) => {
@@ -208,6 +210,110 @@ void main() {
         message(json, DateTime.utc(2026, 12, 13)),
         'You\'re done. sam needs 1 more day by Sunday.',
       );
+    });
+  });
+
+  group('on a phone', () {
+    late Map<String, Object?> saved;
+    late List<String> calls;
+    const channel = MethodChannel('spotters');
+
+    Future<void> startPhone(
+      WidgetTester tester, {
+      String? token,
+      String? link,
+    }) async {
+      saved = {'token': token, 'verifier': 'secret'};
+      calls = [];
+      opened = [];
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call.method);
+        final arguments = call.arguments as Map?;
+        final key = arguments?['key'] as String?;
+        switch (call.method) {
+          case 'read':
+            return saved[key];
+          case 'write':
+            saved[key!] = arguments!['value'];
+          case 'takeLink':
+            return link;
+          case 'canAddWidget':
+            return true;
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final client = MockClient((request) async {
+        final (status, body) = switch (request.url.path) {
+          '/api/app-session'
+              when request.body == '{"code":"c1","verifier":"secret"}' =>
+            (200, {'token': 't1'}),
+          '/api/app-session' => (400, {'error': 'Sign in again.'}),
+          _ when request.headers['authorization'] != 'Bearer t1' => (
+            401,
+            {'error': 'Connect with Hevy first.'},
+          ),
+          '/api/home' => (
+            200,
+            homeJson(
+              pairs: [
+                pair([(3, 1)], [(2, 1)]),
+              ],
+            ),
+          ),
+          _ => (200, <String, dynamic>{}),
+        };
+        return http.Response(jsonEncode(body), status);
+      });
+      final server = Uri.parse('https://app.test');
+      await tester.pumpWidget(
+        App(
+          api: Api(client, server),
+          startUri: server,
+          phone: const Phone('https://app.test'),
+          timeZone: () async => 'Europe/London',
+          open: opened.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('signs in through the browser with a secret', (tester) async {
+      await startPhone(tester);
+      await tester.tap(find.text('Connect with Hevy'));
+      await tester.pumpAndSettle();
+      expect(opened.single, matches(r'^/auth/login\?app=[0-9a-f]{64}$'));
+      expect(opened.single, isNot(contains(saved['verifier'])));
+    });
+
+    testWidgets('finishes signing in from the link', (tester) async {
+      await startPhone(tester, link: 'spotters://signed-in?code=c1');
+      expect(saved['token'], 't1');
+      expect(saved['verifier'], isNull);
+      expect(find.text('Partners'), findsOneWidget);
+      expect(calls, contains('updateWidget'));
+    });
+
+    testWidgets('says so when signing in failed', (tester) async {
+      await startPhone(tester, link: 'spotters://signed-in?failed=1');
+      expect(find.textContaining('Hevy didn\'t connect'), findsOneWidget);
+    });
+
+    testWidgets('offers the widget', (tester) async {
+      await startPhone(tester, token: 't1');
+      await tester.tap(find.text('Add the widget'));
+      expect(calls, contains('addWidget'));
+    });
+
+    testWidgets('signing out clears the phone', (tester) async {
+      await startPhone(tester, token: 't1');
+      await tester.tap(find.byTooltip('Account'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign out'));
+      await tester.pumpAndSettle();
+      expect(saved['token'], isNull);
+      expect(find.text('Connect with Hevy'), findsOneWidget);
     });
   });
 }

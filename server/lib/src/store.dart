@@ -87,6 +87,12 @@ create table if not exists sessions (
   user_id text not null references users on delete cascade,
   expires_at timestamptz not null
 );
+create table if not exists app_codes (
+  code_hash text primary key,
+  user_id text not null references users on delete cascade,
+  challenge text not null,
+  expires_at timestamptz not null
+);
 ''';
 
 /// Everything we keep, in Postgres. Of each workout we store only its id and
@@ -352,11 +358,17 @@ class Store {
         {'hash': hash, 'user': userId, 'expires': expires},
       );
 
-  Future<String?> sessionUser(String hash, DateTime now) async {
+  /// Whose session this is. Using it keeps it going until [expires].
+  Future<String?> useSession(
+    String hash,
+    DateTime now,
+    DateTime expires,
+  ) async {
     final rows = await _query(
-      'select user_id from sessions '
-      'where token_hash = @hash and expires_at > @now:timestamptz',
-      {'hash': hash, 'now': now},
+      'update sessions set expires_at = @expires:timestamptz '
+      'where token_hash = @hash and expires_at > @now:timestamptz '
+      'returning user_id',
+      {'hash': hash, 'now': now, 'expires': expires},
     );
     return rows.isEmpty ? null : rows.single['user_id'] as String;
   }
@@ -364,8 +376,38 @@ class Store {
   Future<void> deleteSession(String hash) =>
       _query('delete from sessions where token_hash = @hash', {'hash': hash});
 
+  Future<void> createAppCode(
+    String hash,
+    String userId,
+    String challenge,
+    DateTime expires,
+  ) => _query(
+    'insert into app_codes (code_hash, user_id, challenge, expires_at) '
+    'values (@hash, @user, @challenge, @expires:timestamptz)',
+    {'hash': hash, 'user': userId, 'challenge': challenge, 'expires': expires},
+  );
+
+  /// Uses up a code. Null when it is unknown, expired or not for this app.
+  Future<String?> useAppCode(
+    String hash,
+    String challenge,
+    DateTime now,
+  ) async {
+    final rows = await _query(
+      'delete from app_codes where code_hash = @hash '
+      'returning user_id, challenge, expires_at',
+      {'hash': hash},
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.single;
+    final valid =
+        row['challenge'] == challenge &&
+        now.isBefore(row['expires_at'] as DateTime);
+    return valid ? row['user_id'] as String : null;
+  }
+
   Future<void> deleteExpired(DateTime now) async {
-    for (final table in ['sessions', 'invites']) {
+    for (final table in ['sessions', 'invites', 'app_codes']) {
       await _query('delete from $table where expires_at <= @now:timestamptz', {
         'now': now,
       });

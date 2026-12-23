@@ -7,6 +7,7 @@ environment:
   sdk: ^3.14.4
 
 dependencies:
+  crypto: ^3.0.8
   flutter:
     sdk: flutter
   flutter_timezone: ^5.1.1

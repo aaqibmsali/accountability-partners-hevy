@@ -107,6 +107,17 @@ class Api {
   final http.Client _client;
   final Uri _origin;
 
+  /// Only on phones. In a browser a cookie does this.
+  String? token;
+
+  /// Swaps the code from a sign-in link for a session token.
+  Future<String> startSession(String code, String verifier) async =>
+      (await _send('POST', '/api/app-session', {
+            'code': code,
+            'verifier': verifier,
+          }))['token']
+          as String;
+
   Future<Home> home() async => Home.fromJson(await _send('GET', '/api/home'));
 
   Future<void> setTimeZone(String name) =>
@@ -136,6 +147,7 @@ class Api {
   ]) async {
     final request = http.Request(method, _origin.resolve(path))
       ..headers['x-app'] = '1';
+    if (token != null) request.headers['authorization'] = 'Bearer $token';
     if (body != null) request.body = jsonEncode(body);
     try {
       final response = await http.Response.fromStream(

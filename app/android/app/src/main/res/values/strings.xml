@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Spotters</string>
+    <string name="you">You</string>
+    <string name="refresh">Check for new workouts</string>
+    <string name="widget_description">Your gym streaks, both people\'s week, and what to do next</string>
+    <string name="widget_connect">Open Spotters to connect Hevy</string>
+    <string name="widget_loading">Getting your streaks</string>
+    <string name="widget_reconnect">Open Spotters to connect Hevy again</string>
+    <string name="widget_invite">Open Spotters to invite a partner</string>
+    <string name="week_streak">week streak</string>
+</resources>
