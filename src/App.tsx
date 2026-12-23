@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { Phone } from './Phone.tsx'
 import { Widget, type Size } from './Widget.tsx'
 import { getStanding, type Member } from './lib/scoring.ts'
 import { YOU, demoFriend, demoGroup, demoNow, makeWorkout } from './lib/demo.ts'
@@ -16,6 +17,7 @@ const ICONS = {
 const Icon = ({ name }: { name: keyof typeof ICONS }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>
 
 const now = demoNow()
+const today = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
 const SIZES: Size[] = ['large', 'medium', 'small']
 
 // ?widget=small|medium|large shows that widget alone, for embedding.
@@ -74,12 +76,12 @@ export default function App() {
       <p className="notice" role="status">{notice}</p>
     </section>
 
-    <section aria-labelledby="sizes-title">
-      <h2 id="sizes-title">Smaller sizes</h2>
-      <div className="sizes">
-        <Widget size="medium" standings={standings} you={YOU} />
-        <Widget size="small" standings={standings} you={YOU} />
-      </div>
+    <section className="phones-section" aria-labelledby="sizes-title">
+      <h2 id="sizes-title">On your home screen</h2>
+      <p className="muted">The medium and small sizes, as a mockup. Phone widgets would need an iPhone and Android app.</p>
+      <div className="phones">{(['ios', 'android'] as const).map(os => <Phone key={os} os={os} date={today}
+        medium={<Widget size="medium" standings={standings} you={YOU} />}
+        small={<Widget size="small" standings={standings} you={YOU} />} />)}</div>
     </section>
 
     <dialog ref={invite} aria-labelledby="invite-title">

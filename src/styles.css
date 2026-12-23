@@ -37,13 +37,12 @@ button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; bord
 .secondary { background: var(--raised); }
 .link { color: #3da5ff; }
 
-.page { max-width: 412px; margin: 0 auto; padding: 28px 12px 48px; display: grid; gap: 28px; }
-.page > *, .sizes > * { min-width: 0; }
+.page { max-width: 412px; margin: 0 auto; padding: 28px 12px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.page > * { min-width: 0; }
 .top { display: grid; gap: 6px; }
 .try { display: grid; gap: 8px; }
 .try .primary { margin-top: 4px; }
 .notice { min-height: 20px; color: var(--done); }
-.sizes { display: grid; gap: 16px; margin-top: 12px; }
 .embed { min-height: 100dvh; display: grid; place-items: center; padding: 16px; }
 
 /* Mock Hevy profile around the widget */
@@ -92,10 +91,15 @@ button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; bord
 .small .dot { width: 14px; height: 14px; }
 .foot { display: flex; justify-content: space-between; font-weight: 500; font-variant-numeric: tabular-nums; }
 
-.medium { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: center; }
+.medium { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 12px; align-items: center; }
 .medium .mine { display: grid; gap: 12px; align-content: center; }
 .medium .streak span { color: var(--muted); line-height: 1.1; font-size: 14px; }
-.medium .muted { font-size: 14px; }
+.medium .muted { font-size: 14px; text-wrap: balance; }
+.medium .streak { gap: 4px; }
+.medium .streak strong { font-size: 26px; }
+.medium .flame { width: 20px; height: 20px; }
+.medium .dots { gap: 4px; }
+.medium .dot { width: 10px; height: 10px; }
 
 .large header { display: flex; justify-content: space-between; align-items: center; padding: 6px 14px 0; }
 .large .mine { display: grid; gap: 14px; padding: 6px 14px 16px; border-bottom: 1px solid var(--line); }
@@ -122,10 +126,57 @@ button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; bord
 .tick.hit { background: var(--done); color: #fff; }
 .board-compact li { min-height: 44px; gap: 8px; padding: 0; }
 .board-compact li + li { border-top: 1px solid var(--line); }
-.board-compact .avatar { width: 28px; height: 28px; }
+.board-compact .avatar { width: 26px; height: 26px; }
+.board-compact .name { font-size: 14px; }
 .board-compact .score { font-size: 14px; }
 .board-compact .complete .score { color: var(--done); }
 
 dialog { width: min(388px, calc(100vw - 32px)); padding: 20px; border: 0; border-radius: 14px; background: var(--panel); color: inherit; }
 dialog[open] { display: grid; gap: 12px; }
 dialog::backdrop { background: rgb(0 0 0 / .7); }
+
+/* Mock phones */
+.phones-section { width: min(100vw - 24px, 840px); position: relative; left: 50%; translate: -50% 0; }
+.phones-section > p { margin-top: 4px; max-width: 412px; }
+.phones { display: flex; flex-wrap: wrap; justify-content: center; gap: 32px 40px; margin-top: 20px; }
+.phone-wrap { margin: 0; }
+figcaption { margin-top: 12px; text-align: center; color: var(--muted); }
+.phone { position: relative; width: 390px; height: 800px; display: flex; flex-direction: column; border: 10px solid #0b0b0c; box-shadow: 0 0 0 2px #4a4b50; overflow: hidden; color: #fff; }
+.phone.ios { border-radius: 58px; background: radial-gradient(120% 60% at 80% 0, #3f7f95, transparent 70%), linear-gradient(#1d4a63, #0f2636 55%, #0a141d); }
+.phone.android { border-radius: 42px; background: radial-gradient(110% 55% at 20% 100%, #b5583a, transparent 70%), linear-gradient(#2b3a35, #5a3d32 70%, #7c4430); }
+.status { display: flex; justify-content: space-between; align-items: center; height: 50px; padding: 0 26px 0 32px; font-weight: 600; flex: none; }
+.android .status { height: 44px; padding: 0 22px; font-weight: 500; }
+.status-icons { width: 62px; height: 14px; fill: currentColor; }
+.lens { position: absolute; left: 50%; translate: -50% 0; background: #000; }
+.ios .lens { top: 11px; width: 108px; height: 31px; border-radius: 99px; }
+.android .lens { top: 13px; width: 19px; height: 19px; border-radius: 50%; }
+.glance { padding: 14px 24px 0; font-size: 22px; }
+.springboard { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; gap: 20px 0; padding: 16px 20px; }
+.android .springboard { gap: 24px 0; padding-top: 22px; }
+.slot { display: grid; gap: 6px; justify-items: center; font-size: 12px; }
+.slot .widget { font-size: 15px; }
+.slot-medium { grid-column: span 4; }
+.slot-small, .quad { grid-column: span 2; }
+.slot-small { justify-items: start; }
+.slot-small > span { width: 156px; text-align: center; }
+.slot .widget.small { width: 156px; height: 156px; }
+.slot .widget.medium { max-width: none; min-height: 156px; }
+.ios .widget { border-radius: 24px; }
+.android .widget { border-radius: 28px; }
+.android .slot .widget.small { height: 172px; }
+.quad { display: grid; grid-template-columns: 1fr 1fr; align-content: space-between; }
+.app { display: grid; justify-items: center; gap: 5px; font-size: 12px; }
+.app-icon { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 14px; }
+.android .app-icon { border-radius: 50%; width: 56px; height: 56px; }
+.app-icon svg, .search svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.dock { display: grid; grid-template-columns: repeat(4, 1fr); flex: none; }
+.ios .dock { margin: 0 10px 22px; padding: 13px 10px; border-radius: 34px; background: rgb(255 255 255 / .18); }
+.android .dock { padding: 0 20px 18px; }
+.search { display: flex; align-items: center; gap: 10px; height: 50px; margin: 0 20px 30px; padding: 0 18px; border-radius: 99px; background: rgb(0 0 0 / .45); flex: none; }
+.search svg { width: 22px; height: 22px; }
+.home-bar { position: absolute; bottom: 8px; left: 50%; translate: -50% 0; width: 130px; height: 5px; border-radius: 9px; background: #fff; }
+.android .home-bar { width: 110px; height: 4px; }
+/* The phones keep their true layout and shrink as a whole. */
+@media (max-width: 413px) { .phone { zoom: .92; } }
+@media (max-width: 383px) { .phone { zoom: .86; } }
+@media (max-width: 359px) { .phone { zoom: .75; } }

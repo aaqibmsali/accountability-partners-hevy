@@ -118,7 +118,7 @@ export function Widget({ size, standings, you, onInvite }: { size: Size; standin
   if (size === 'small') return <section className="widget small" aria-label="Your streak">
     <StreakCount s={mine} />
     <Dots s={mine} />
-    <p className="foot"><span>{score(mine, 'days')} days</span><span>#{place} of {rows.length}</span></p>
+    <p className="foot"><span>{score(mine, 'days')} days</span><span>#{place}</span></p>
   </section>
 
   if (size === 'medium') return <section className="widget medium" aria-label="Your streak and the leaderboard">

@@ -29,3 +29,4 @@ Add `?widget=small`, `?widget=medium` or `?widget=large` to the address to show 
 - `src/lib/scoring.ts`: standings and streaks, from workouts in the shape of Hevy's `GET /v1/workouts`
 - `src/lib/demo.ts`: the sample group
 - `src/Widget.tsx`: the widget in three sizes
+- `src/Phone.tsx`: mock iPhone and Android home screens for the preview
