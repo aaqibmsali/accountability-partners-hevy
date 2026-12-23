@@ -6,9 +6,12 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.RequiresApi
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -43,6 +46,10 @@ class StreakWidget : AppWidgetProvider() {
         /** The height of one streak in the wide layout. */
         private const val STREAK_DP = 132
 
+        /** From this size, one streak is drawn larger. Android 12 or later only. */
+        private const val LARGE_WIDTH_DP = 340
+        private const val LARGE_HEIGHT_DP = 172
+
         private val days = intArrayOf(
             R.id.day0, R.id.day1, R.id.day2, R.id.day3, R.id.day4, R.id.day5, R.id.day6,
         )
@@ -61,12 +68,13 @@ class StreakWidget : AppWidgetProvider() {
             val root = RemoteViews(context.packageName, R.layout.widget)
             root.removeAllViews(R.id.content)
             root.setOnClickPendingIntent(R.id.widget, openApp(context))
-            content(context, wide = width >= WIDE_DP, room = height / STREAK_DP)
+            val large = width >= LARGE_WIDTH_DP
+            content(context, wide = width >= WIDE_DP, large, height)
                 .forEach { root.addView(R.id.content, it) }
             manager.updateAppWidget(id, root)
         }
 
-        private fun content(context: Context, wide: Boolean, room: Int): List<RemoteViews> {
+        private fun content(context: Context, wide: Boolean, large: Boolean, height: Int): List<RemoteViews> {
             val account = Account(context)
             if (account.token == null) return listOf(message(context, R.string.widget_connect))
             val home = account.home?.let(::JSONObject)
@@ -83,18 +91,33 @@ class StreakWidget : AppWidgetProvider() {
                     .thenByDescending { it.getInt("streak") },
             )
             return if (wide) {
-                sorted.take(room.coerceIn(1, 3))
-                    .mapIndexed { index, pair -> wideStreak(context, pair, refresh = index == 0) }
+                val shown = sorted.take((height / STREAK_DP).coerceIn(1, 3))
+                val fits = large && height / shown.size >= LARGE_HEIGHT_DP
+                shown.mapIndexed { index, pair ->
+                    wideStreak(context, pair, refresh = index == 0, large = fits)
+                }
             } else {
                 listOf(smallStreak(context, sorted.first()))
             }
         }
 
-        private fun wideStreak(context: Context, pair: JSONObject, refresh: Boolean): RemoteViews {
+        private fun wideStreak(
+            context: Context,
+            pair: JSONObject,
+            refresh: Boolean,
+            large: Boolean,
+        ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_streak)
             streak(context, views, pair)
             views.setViewVisibility(R.id.refresh, if (refresh) View.VISIBLE else View.GONE)
             views.setOnClickPendingIntent(R.id.refresh, refresh(context))
+            if (large && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                views.size(R.id.flame, 28f)
+                views.textSize(R.id.streak, 32f)
+                views.textSize(R.id.streak_label, 17f)
+                views.textSize(R.id.partner, 16f)
+                views.textSize(R.id.reminder, 17f)
+            }
             views.removeAllViews(R.id.people)
             for ((name, week) in people(context, pair)) {
                 val row = RemoteViews(context.packageName, R.layout.widget_person)
@@ -110,6 +133,12 @@ class StreakWidget : AppWidgetProvider() {
                 row.setTextViewText(R.id.count, count(week))
                 row.setTextColor(R.id.count, context.getColor(if (done) R.color.done else R.color.muted))
                 row.setContentDescription(R.id.person, "$name, ${count(week)}")
+                if (large && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    row.setViewLayoutHeight(R.id.person, 38f, TypedValue.COMPLEX_UNIT_DIP)
+                    days.forEach { row.size(it, 27f) }
+                    row.textSize(R.id.name, 16f)
+                    row.textSize(R.id.count, 16f)
+                }
                 views.addView(R.id.people, row)
             }
             return views
@@ -183,6 +212,15 @@ class StreakWidget : AppWidgetProvider() {
             Intent(context, StreakWidget::class.java).setAction(REFRESH),
             PendingIntent.FLAG_IMMUTABLE,
         )
+
+        private fun RemoteViews.textSize(id: Int, sp: Float) =
+            setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, sp)
+
+        @RequiresApi(Build.VERSION_CODES.S)
+        private fun RemoteViews.size(id: Int, dp: Float) {
+            setViewLayoutWidth(id, dp, TypedValue.COMPLEX_UNIT_DIP)
+            setViewLayoutHeight(id, dp, TypedValue.COMPLEX_UNIT_DIP)
+        }
 
         private fun JSONArray.objects() = (0 until length()).map(::getJSONObject)
     }
