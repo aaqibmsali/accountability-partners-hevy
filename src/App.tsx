@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState } from 'react'
-import { Compare } from './Compare.tsx'
 import { Phone } from './Phone.tsx'
+import { Together } from './Together.tsx'
 import { Widget, type Size } from './Widget.tsx'
-import { getStanding, type Member } from './lib/scoring.ts'
-import { YOU, demoFriend, demoGroup, demoNow, makeWorkout } from './lib/demo.ts'
+import { getStreak, getWeek } from './lib/streaks.ts'
+import { demoFriends, demoNewFriend, demoNow, demoYou, makeWorkout } from './lib/demo.ts'
 
 // Outline icons for the mock profile screen around the widget.
 const ICONS = {
@@ -25,48 +25,51 @@ const SIZES: Size[] = ['large', 'medium', 'small']
 const embedded = SIZES.find(s => s === new URLSearchParams(location.search).get('widget'))
 
 export default function App() {
-  const [group, setGroup] = useState<Member[]>(() => demoGroup(now))
+  const [you, setYou] = useState(() => demoYou(now))
+  const [friends, setFriends] = useState(() => demoFriends(now))
   const [notice, setNotice] = useState('')
-  const [rival, setRival] = useState<string>()
+  const [open, setOpen] = useState<string>()
   const invite = useRef<HTMLDialogElement>(null)
-  const standings = useMemo(() => group.map(m => getStanding(m, now)), [group])
+  const me = useMemo(() => getWeek(you, now), [you])
+  const streaks = useMemo(() => friends.map(f => getStreak(me, f, now)), [me, friends])
 
-  if (embedded) return <main className="embed"><Widget size={embedded} standings={standings} you={YOU} now={now} /></main>
+  if (embedded) return <main className="embed"><Widget size={embedded} me={me} streaks={streaks} /></main>
 
-  const friend = demoFriend(now)
-  const joined = group.some(m => m.id === friend.id)
-  const logged = group.find(m => m.id === YOU)!.workouts.some(w => w.title === 'Upper B')
+  const friend = demoNewFriend(now)
+  const joined = friends.some(f => f.id === friend.id)
+  const logged = me.trained[me.today]
+  const opened = streaks.find(s => s.them.member.id === open)
 
   const logWorkout = () => {
-    const workout = makeWorkout(now.getTime() - 70 * 60_000, ['Upper B', 64, 50])
-    const next = group.map(m => (m.id === YOU ? { ...m, workouts: [...m.workouts, workout] } : m))
-    const mine = getStanding(next.find(m => m.id === YOU)!, now)
-    setGroup(next)
-    setNotice(`${workout.title} logged. ${mine.status === 'hit' ? `Goal hit: ${mine.streak} week streak.` : `${mine.days} of ${mine.member.goal} days done.`}`)
+    const next = { ...you, workouts: [...you.workouts, makeWorkout(now.getTime() - 70 * 60_000, 'Upper B')] }
+    const week = getWeek(next, now)
+    const kept = friends.map(f => getStreak(week, f, now)).filter(s => s.state === 'kept')
+    setYou(next)
+    setNotice(['Workout logged.', ...kept.map(s => `You and ${s.them.member.name} are now at ${s.weeks} weeks.`)].join(' '))
   }
   const addFriend = () => {
-    setGroup(g => [...g, friend])
-    setNotice(`${friend.name} joined your partners.`)
+    setFriends(f => [...f, friend])
+    setNotice(`${friend.name} joined. Your streak starts this week.`)
     invite.current?.close()
   }
-  const reset = () => { setGroup(demoGroup(now)); setNotice('Sample data reset.') }
+  const reset = () => { setYou(demoYou(now)); setFriends(demoFriends(now)); setNotice('Sample data reset.') }
 
   return <main className="page">
     <header className="top">
       <h1>Accountability Partners</h1>
-      <p className="muted">Streaks and a weekly leaderboard for the friends you train with, from your Hevy workouts. Shown here on a sample profile, as a concept.</p>
+      <p className="muted">A workout streak you keep with a friend. You both hit your weekly goal, it grows. One of you doesn't, it ends.</p>
     </header>
 
-    <section className="screen" aria-label="The widget on a Hevy profile">
+    <section className="screen" aria-label="The widget on a sample Hevy profile, as a concept">
       <div className="profile" aria-hidden="true">
-        <p className="handle">{YOU}</p>
+        <p className="handle">{you.name}</p>
         <div className="person">
-          <img src={standings.find(s => s.member.id === YOU)!.member.avatar} alt="" width={96} height={96} />
+          <img src={you.avatar} alt="" width={96} height={96} />
           <dl><div><dt>Workouts</dt><dd>{logged ? 88 : 87}</dd></div><div><dt>Followers</dt><dd>34</dd></div><div><dt>Following</dt><dd>21</dd></div></dl>
         </div>
         <p className="dash-title">Dashboard</p>
       </div>
-      <Widget size="large" standings={standings} you={YOU} now={now} onInvite={() => invite.current?.showModal()} onCompare={setRival} />
+      <Widget size="large" me={me} streaks={streaks} onInvite={() => invite.current?.showModal()} onOpen={setOpen} />
       <div className="tiles" aria-hidden="true">{(['Statistics', 'Exercises', 'Measures', 'Calendar'] as const).map(n => <span key={n}><Icon name={n} />{n}</span>)}</div>
       <div className="tabbar" aria-hidden="true">{(['Home', 'Workout', 'Profile'] as const).map(n => <span key={n} className={n === 'Profile' ? 'on' : ''}><Icon name={n} />{n}</span>)}</div>
     </section>
@@ -82,11 +85,11 @@ export default function App() {
       <h2 id="sizes-title">On your home screen</h2>
       <p className="muted">The medium and small sizes, as a mockup. Phone widgets would need an iPhone and Android app. Swipe up on the square one, or tap it, to roll through its faces.</p>
       <div className="phones">{(['ios', 'android'] as const).map(os => <Phone key={os} os={os} date={today}
-        medium={<Widget size="medium" standings={standings} you={YOU} now={now} />}
-        small={<Widget size="small" standings={standings} you={YOU} now={now} />} />)}</div>
+        medium={<Widget size="medium" me={me} streaks={streaks} />}
+        small={<Widget size="small" me={me} streaks={streaks} />} />)}</div>
     </section>
 
-    <Compare key={rival ?? 'none'} me={standings.find(s => s.member.id === YOU)!} them={standings.find(s => s.member.id === rival)} now={now} onClose={() => setRival(undefined)} />
+    {opened && <Together key={open} streak={opened} onClose={() => setOpen(undefined)} />}
 
     <dialog ref={invite} aria-labelledby="invite-title">
       <h2 id="invite-title">Invite a friend</h2>
