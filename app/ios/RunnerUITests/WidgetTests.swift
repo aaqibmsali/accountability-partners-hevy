@@ -11,7 +11,7 @@ final class WidgetTests: XCTestCase {
   }
 
   override func tearDown() {
-    guard testRun?.hasSucceeded == false else { return }
+    guard let testRun, testRun.failureCount > 0 else { return }
     outside("picture/failed")
     print(homeScreen.debugDescription)
     print(app.debugDescription)

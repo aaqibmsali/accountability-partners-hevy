@@ -60,6 +60,7 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'Spotters',
+    debugShowCheckedModeBanner: false,
     theme: appTheme,
     home: _Start(app: this),
   );
