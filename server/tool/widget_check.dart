@@ -60,7 +60,7 @@ Future<void> main(List<String> arguments) async {
         '-d',
         '-s',
         'flutter',
-        'AndroidRuntime',
+        'AndroidRuntime:E',
         'AppWidgetHostView',
         'WM-WorkerWrapper',
       ]),
@@ -82,6 +82,9 @@ Future<void> _signInAndPair(FakeHevy hevy, Connection database) async {
     '> /data/local/tmp/chrome-command-line',
   );
   await _shell('am set-debug-app --persistent com.android.chrome');
+  await _shell(
+    'pm grant com.android.chrome android.permission.POST_NOTIFICATIONS',
+  );
   await _shell('am start -n $_app/.MainActivity');
   await _tap('Connect with Hevy');
   await _tap('alex');
