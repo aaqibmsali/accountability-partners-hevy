@@ -100,7 +100,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; bo
 .board-compact li { min-height: 44px; gap: 8px; }
 .board-compact .avatar { width: 28px; height: 28px; }
 .board-compact .score { min-width: 0; font-size: 13px; }
-@media (max-width: 359px) { .large .board .week { display: none; } .widget.medium { grid-template-columns: 104px minmax(0, 1fr); gap: 10px; padding: 12px; } .medium .week .day { width: 11px; height: 11px; } .medium .board-compact li { gap: 6px; } }
+@media (max-width: 359px) { .large .board .week { display: none; } .board-head { flex-wrap: wrap; } .tabs { margin: 0 -8px; } .widget.medium { grid-template-columns: 104px minmax(0, 1fr); gap: 10px; padding: 12px; } .medium .week .day { width: 11px; height: 11px; } .medium .board-compact li { gap: 6px; } }
 
 dialog { width: min(388px, calc(100vw - 32px)); padding: 20px; border: 0; border-radius: 20px; background: var(--panel); color: inherit; }
 dialog[open] { display: grid; gap: 12px; }
