@@ -1,10 +1,7 @@
 // Shared streaks from Hevy workouts. Pure: no DOM, no network.
 // A streak belongs to two people. It grows each week they both hit their own goal, and ends when either misses.
 
-/** The parts of a workout from Hevy's `GET /v1/workouts` that we use. Only when, never what or how heavy. */
-export type Workout = { id: string; title: string; start_time: string }
-
-/** One instant photo from a workout, kept by us rather than Hevy. */
+/** The instant photo from someone's latest workout. */
 export type Photo = { src: string; at: string }
 
 export type Member = {
@@ -14,14 +11,19 @@ export type Member = {
   photo?: Photo
   /** Training days per week this person has committed to, 1 to 7. */
   goal: number
+  /** Goals over time, oldest first, so a new goal never rewrites past weeks. `week` is the Monday it starts. */
+  goals?: { week: number; goal: number }[]
   /** IANA zone. Each person's week starts on their own Monday. */
   timeZone: string
-  workouts: Workout[]
+  /** Days trained, as day numbers. All we keep from a workout besides its photo. */
+  days: number[]
 }
 
 export type Friend = Member & {
   /** When you became partners. Weeks before this one don't count. */
   since: string
+  /** They've disconnected Hevy, so we can't tell if they trained. */
+  paused?: boolean
 }
 
 /**
@@ -62,16 +64,23 @@ export function dayNumber(time: string | Date, timeZone: string): number {
 
 /** 0 = Monday. 1970-01-01 was a Thursday. */
 export const weekday = (day: number) => (day + 3) % 7
-const weekStart = (day: number) => day - weekday(day)
+export const weekStart = (day: number) => day - weekday(day)
 
-export function getWeek(member: Member, now: Date): Week {
-  const { goal, timeZone } = member
+function goalFor({ goal, goals }: Member, week: number): number {
+  if (!goals?.length) return goal
+  return (goals.findLast(g => g.week <= week) ?? goals[0]).goal
+}
+
+export function getWeek(person: Member, now: Date): Week {
+  const { timeZone } = person
   const todayNumber = dayNumber(now, timeZone)
   const monday = weekStart(todayNumber)
   const today = weekday(todayNumber)
+  const goal = goalFor(person, monday)
+  const member = { ...person, goal }
 
   // A set, so two sessions in one day are still one day of showing up.
-  const trainedDays = new Set(member.workouts.map(w => dayNumber(w.start_time, timeZone)).filter(d => d <= todayNumber))
+  const trainedDays = new Set(member.days.filter(d => d <= todayNumber))
   const perWeek = new Map<number, number>()
   for (const day of trainedDays) perWeek.set(weekStart(day), (perWeek.get(weekStart(day)) ?? 0) + 1)
 
@@ -82,15 +91,16 @@ export function getWeek(member: Member, now: Date): Week {
     member, monday, today, days, needed, trainedDays,
     trained: Array.from({ length: 7 }, (_, i) => trainedDays.has(monday + i)),
     status: !needed ? 'hit' : needed > daysLeft ? 'missed' : needed === daysLeft ? 'at-risk' : 'on-track',
-    hitWeeks: new Set([...perWeek].filter(([, n]) => n >= goal).map(([week]) => week)),
+    hitWeeks: new Set([...perWeek].filter(([week, n]) => n >= goalFor(person, week)).map(([week]) => week)),
   }
 }
 
 /**
  * kept: you both hit your goals. your-turn: they're done, you aren't. their-turn: the reverse.
  * open: both still to go. expiring: one of you must train every day left. ended: one of you can't make it.
+ * paused: they've disconnected Hevy.
  */
-export type StreakState = 'kept' | 'your-turn' | 'their-turn' | 'open' | 'expiring' | 'ended'
+export type StreakState = 'kept' | 'your-turn' | 'their-turn' | 'open' | 'expiring' | 'ended' | 'paused'
 
 export type Streak = { me: Week; them: Week; weeks: number; state: StreakState }
 
@@ -98,19 +108,19 @@ export function getStreak(me: Week, friend: Friend, now: Date): Streak {
   const them = getWeek(friend, now)
   const first = weekStart(dayNumber(friend.since, friend.timeZone))
   const either = (s: Status) => me.status === s || them.status === s
-  const state: StreakState = either('missed') ? 'ended'
+  const state: StreakState = friend.paused ? 'paused' : either('missed') ? 'ended'
     : either('at-risk') ? 'expiring'
     : them.status === 'hit' ? (me.status === 'hit' ? 'kept' : 'your-turn')
     : me.status === 'hit' ? 'their-turn' : 'open'
 
   // This week only adds to the streak once you've both hit your goals.
   let weeks = state === 'kept' ? 1 : 0
-  if (state !== 'ended')
+  if (state !== 'ended' && state !== 'paused')
     for (let week = me.monday - 7; week >= first && me.hitWeeks.has(week) && them.hitWeeks.has(week); week -= 7) weeks++
   return { me, them, weeks, state }
 }
 
-const URGENCY: StreakState[] = ['expiring', 'your-turn', 'open', 'their-turn', 'kept', 'ended']
+const URGENCY: StreakState[] = ['expiring', 'your-turn', 'open', 'their-turn', 'kept', 'ended', 'paused']
 
 /** What needs attention first, then the longest streaks. */
 export const byUrgency = (a: Streak, b: Streak) =>

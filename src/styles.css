@@ -213,6 +213,35 @@ dialog.together[open] { display: block; }
 .small .photo-face .count { font-size: 22px; }
 .small .photo-face .count .flame { width: 22px; height: 22px; }
 
+/* The live app */
+a { color: #3da5ff; }
+.button { display: grid; place-items: center; min-height: 44px; color: var(--text); font-weight: 500; text-decoration: none; }
+.top > .avatar { width: 72px; height: 72px; }
+.top h1 { overflow-wrap: anywhere; }
+.danger { color: #ff6b61; }
+.none-yet { padding: 4px 14px 20px; }
+.shares { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; color: var(--muted); }
+.shares b, .check b { color: var(--text); font-weight: 600; }
+.foot { display: grid; gap: 6px; font-size: 14px; }
+.foot p:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+.foot a { min-height: 44px; display: grid; place-items: center; text-decoration: none; }
+.goal { margin: 0; padding: 0; border: 0; min-width: 0; }
+.goal legend { padding: 0 0 10px; font-weight: 600; }
+.goal div { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.goal label { position: relative; }
+.goal input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.goal span { display: grid; place-items: center; min-height: 44px; border-radius: 9px; background: var(--raised); font-weight: 600; }
+.goal input:checked + span { background: var(--blue-fill); }
+.goal input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; }
+.check { display: flex; gap: 12px; cursor: pointer; }
+.check input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--blue-fill); }
+.check > span { display: grid; gap: 2px; }
+.snap .check .muted { text-align: left; }
+.invite-link { width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--raised); color: inherit; font: inherit; text-overflow: ellipsis; }
+.text { gap: 12px; }
+.text h2 { margin-top: 10px; }
+.text ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+
 /* Mock phones */
 .phones-section { width: min(100vw - 24px, 840px); position: relative; left: 50%; translate: -50% 0; }
 .phones-section > p { margin-top: 4px; max-width: 412px; }

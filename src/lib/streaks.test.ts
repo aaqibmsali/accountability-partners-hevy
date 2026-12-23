@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { byUrgency, getStreak, getWeek, type Friend } from './streaks.ts'
+import { byUrgency, dayNumber, getStreak, getWeek, type Friend } from './streaks.ts'
 
 const person = (goal: number, starts: string[], timeZone = 'UTC', since = '2026-01-01T00:00:00Z'): Friend =>
-  ({ id: 'x', name: 'x', goal, timeZone, since, workouts: starts.map(s => ({ id: s, title: 'Session', start_time: s })) })
+  ({ id: 'x', name: 'x', goal, timeZone, since, days: starts.map(s => dayNumber(s, timeZone)) })
 
 // Monday 14 December 2026 starts the test week.
 const thursday = new Date('2026-12-17T18:00:00Z')
@@ -70,4 +70,16 @@ test('streaks about to end come first', () => {
   const me = person(2, [lastWeek, monday])
   const list = [person(1, [monday]), person(4, []), person(3, [])].map(f => streak(me, f))
   assert.deepEqual(list.sort(byUrgency).map(s => s.state), ['expiring', 'your-turn', 'open'])
+})
+
+test('a new goal leaves past weeks alone', () => {
+  const week = dayNumber(monday, 'UTC')
+  const me = { ...person(4, [weekBefore, lastWeek, monday]), goals: [{ week: week - 70, goal: 1 }, { week, goal: 4 }] }
+  assert.equal(getWeek(me, thursday).member.goal, 4)
+  assert.equal(streak(me, person(1, [weekBefore, lastWeek])).weeks, 2)
+})
+
+test('a streak pauses while a partner is disconnected', () => {
+  const me = person(1, [lastWeek, monday])
+  assert.deepEqual([streak(me, { ...me, days: [], paused: true }).state, streak(me, { ...me, paused: true }).weeks], ['paused', 0])
 })

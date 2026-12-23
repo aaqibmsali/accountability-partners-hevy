@@ -4,6 +4,9 @@ import type { Member, Streak, Week } from './lib/streaks.ts'
 
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
+/** What follows the number of days trained: "of 4 days", or just "days" past the goal. */
+export const outOf = ({ days, member: { goal } }: Week) => days > goal ? 'days' : `of ${plural(goal, 'day')}`
+
 /** `ring` marks someone with a photo to see. */
 export function Avatar({ of, ring = false }: { of: Member; ring?: boolean }) {
   return <span className={ring ? 'avatar ring' : 'avatar'} aria-hidden="true">
@@ -21,6 +24,7 @@ function Hourglass() {
 
 /** The flame and number, with an hourglass when the streak is about to end. */
 export function Count({ streak: { weeks, state } }: { streak: Streak }) {
+  if (state === 'paused') return <span className="count none">Paused</span>
   if (state === 'ended') return <span className="count none">Ended</span>
   if (!weeks) return <span className="count none">New</span>
   return <span className="count">
@@ -37,6 +41,7 @@ export function status({ me, them, state }: Streak): string {
     case 'their-turn': return `Needs ${plural(them.needed, 'more day')}`
     case 'open': return `They need ${plural(them.needed, 'day')}, you need ${me.needed}`
     case 'expiring': return me.status === 'at-risk' ? 'You have no rest days left' : 'No rest days left'
+    case 'paused': return 'Needs to reconnect Hevy'
     case 'ended': return 'Start again on Monday'
   }
 }

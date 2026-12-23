@@ -7,10 +7,12 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
-    "test": "node --test 'src/**/*.test.ts'"
+    "dev": "vite build && wrangler dev",
+    "demo": "vite --mode demo",
+    "build": "tsc && tsc -p worker && vite build",
+    "deploy": "wrangler deploy",
+    "pretest": "vite build",
+    "test": "node --test 'src/**/*.test.ts' 'test/**/*.test.ts'"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",
@@ -18,11 +20,13 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.5"
+    "vite": "^8.4.5",
+    "wrangler": "^4.177.0"
   }
 }

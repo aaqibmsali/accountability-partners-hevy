@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { Avatar, Calendar, Count, Dots, myPart, status } from './parts.tsx'
+import { Avatar, Calendar, Count, Dots, myPart, outOf, status } from './parts.tsx'
 import { SmallWidget } from './SmallWidget.tsx'
 import { CameraIcon } from './Print.tsx'
 import { freshPhoto } from './lib/photos.ts'
@@ -49,7 +49,7 @@ export function Widget({ size, me, streaks, now, onSnap, onInvite, onOpen }: Pro
   const sorted = [...streaks].sort(byUrgency)
   if (size === 'small') return <SmallWidget me={me} streaks={sorted} now={now} />
 
-  const progress = <p className="progress"><strong>{me.days}</strong> of {me.member.goal} days</p>
+  const progress = <p className="progress"><strong>{me.days}</strong> {outOf(me)}</p>
   if (size === 'medium') return <section className="widget medium" aria-label="Your week and your streaks">
     <div className="mine">{progress}<Dots of={me} /><p className="muted">{myPart(me, streaks)}</p></div>
     <Streaks streaks={sorted.slice(0, 3)} now={now} compact />
@@ -68,6 +68,6 @@ export function Widget({ size, me, streaks, now, onSnap, onInvite, onOpen }: Pro
         : <button type="button" className="secondary snap-button" onClick={onSnap}><CameraIcon />Add today's photo</button>)}
     </div>
     <h3>Your streaks</h3>
-    <Streaks streaks={sorted} now={now} onOpen={onOpen} />
+    {streaks.length ? <Streaks streaks={sorted} now={now} onOpen={onOpen} /> : <p className="none-yet muted">Invite a friend to start your first streak.</p>}
   </section>
 }

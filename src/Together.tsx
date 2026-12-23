@@ -1,13 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { Avatar, Count, Dots, plural, status } from './parts.tsx'
+import { Avatar, Count, Dots, outOf, plural, status } from './parts.tsx'
 import { Print } from './Print.tsx'
 import { freshPhoto, photoAge } from './lib/photos.ts'
 import type { Streak, Week } from './lib/streaks.ts'
 
 /** One shared streak up close. Opens when mounted. */
-export function Together({ streak, now, onClose }: { streak: Streak; now: Date; onClose: () => void }) {
+export function Together({ streak, now, onClose, onNudge, onLeave }: {
+  streak: Streak; now: Date; onClose: () => void
+  /** Sends the nudge and returns what to tell the person. */
+  onNudge: (name: string) => Promise<string>
+  onLeave?: () => Promise<void>
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [nudged, setNudged] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [leaving, setLeaving] = useState(false)
+  const attempt = (action: () => Promise<string | void>) => action().then(text => setNotice(text ?? ''), () => setNotice("That didn't work. Try again."))
   useEffect(() => { dialog.current?.showModal() }, [])
 
   const { me, them, weeks, state } = streak
@@ -15,9 +22,10 @@ export function Together({ streak, now, onClose }: { streak: Streak; now: Date; 
   const prints = [{ member: me.member, label: 'You' }, { member: them.member, label: name }]
     .flatMap(p => { const photo = freshPhoto(p.member, now); return photo ? [{ ...p, photo }] : [] })
   const line = (week: Week, label: string) => <li>
-    <Avatar of={week.member} /><span className="who"><b>{label}</b><span className="sub">{week.days} of {week.member.goal} days</span></span><Dots of={week} />
+    <Avatar of={week.member} /><span className="who"><b>{label}</b><span className="sub">{week.days} {outOf(week)}</span></span><Dots of={week} />
   </li>
   const next = state === 'kept' ? `You both showed up. That's ${plural(weeks, 'week')} together.`
+    : state === 'paused' ? "Your streak comes back when they do."
     : state === 'ended' ? 'This one got away. A new streak starts on Monday.'
     : weeks ? `Both hit your goals by Sunday and it becomes ${weeks + 1}.` : 'Both hit your goals by Sunday to start your streak.'
 
@@ -34,8 +42,9 @@ export function Together({ streak, now, onClose }: { streak: Streak; now: Date; 
       </div>
       <p className={`next ${state}`}><b>{status(streak)}</b>{next}</p>
       <ul className="lines">{line(me, 'You')}{line(them, name)}</ul>
-      {them.needed > 0 && state !== 'ended' && <button type="button" className="primary" disabled={nudged} onClick={() => setNudged(true)}>{nudged ? 'Nudged' : `Nudge ${name}`}</button>}
-      <p className="notice" role="status">{nudged && "Nudges aren't sent in this preview."}</p>
+      {them.needed > 0 && state !== 'ended' && <button type="button" className="primary" onClick={() => attempt(() => onNudge(name))}>Nudge {name}</button>}
+      <p className="notice" role="status">{notice}</p>
+      {onLeave && <button type="button" className="link danger" onClick={() => leaving ? attempt(onLeave) : setLeaving(true)}>{leaving ? 'End it and lose this streak' : 'End partnership'}</button>}
     </div>
   </dialog>
 }

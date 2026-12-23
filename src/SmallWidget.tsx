@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import { Avatar, Count, Dots, myPart, plural, status } from './parts.tsx'
+import { Avatar, Count, Dots, myPart, outOf, plural, status } from './parts.tsx'
 import { freshPhoto, photoAge } from './lib/photos.ts'
 import { weekday, type Streak, type Week } from './lib/streaks.ts'
 
@@ -59,7 +59,7 @@ export function SmallWidget({ me, streaks, now }: { me: Week; streaks: Streak[];
   const faces: ReactNode[] = [
     ...(streaks.length ? [<Closest streak={streaks[0]} />] : []),
     ...(latest ? [<LatestPhoto streak={latest} now={now} />] : []),
-    <><p className="progress"><strong>{me.days}</strong> of {me.member.goal} days</p><Dots of={me} /><p className="muted">{myPart(me, streaks)}</p></>,
+    <><p className="progress"><strong>{me.days}</strong> {outOf(me)}</p><Dots of={me} /><p className="muted">{myPart(me, streaks)}</p></>,
     ...(streaks.length > 1 ? [<ul className="mini">{streaks.slice(0, 4).map(s => <li key={s.them.member.id}><Avatar of={s.them.member} /><Count streak={s} /></li>)}</ul>] : []),
     <Month of={me} />,
   ]

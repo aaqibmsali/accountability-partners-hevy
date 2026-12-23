@@ -3,8 +3,8 @@ import { Phone } from './Phone.tsx'
 import { Snap } from './Snap.tsx'
 import { Together } from './Together.tsx'
 import { Widget, type Size } from './Widget.tsx'
-import { getStreak, getWeek } from './lib/streaks.ts'
-import { demoFriends, demoNewFriend, demoNow, demoYou, makeWorkout, samplePhoto } from './lib/demo.ts'
+import { dayNumber, getStreak, getWeek } from './lib/streaks.ts'
+import { demoFriends, demoNewFriend, demoNow, demoYou, samplePhoto } from './lib/demo.ts'
 
 // Outline icons for the mock profile screen around the widget.
 const ICONS = {
@@ -25,7 +25,7 @@ const SIZES: Size[] = ['large', 'medium', 'small']
 // ?widget=small|medium|large shows that widget alone, for embedding.
 const embedded = SIZES.find(s => s === new URLSearchParams(location.search).get('widget'))
 
-export default function App() {
+export default function Demo() {
   const [you, setYou] = useState(() => demoYou(now))
   const [friends, setFriends] = useState(() => demoFriends(now))
   const [notice, setNotice] = useState('')
@@ -43,7 +43,7 @@ export default function App() {
   const opened = streaks.find(s => s.them.member.id === open)
 
   const logWorkout = () => {
-    const next = { ...you, workouts: [...you.workouts, makeWorkout(now.getTime() - 70 * 60_000, 'Upper B')] }
+    const next = { ...you, days: [...you.days, dayNumber(now, you.timeZone)] }
     const week = getWeek(next, now)
     const kept = friends.map(f => getStreak(week, f, now)).filter(s => s.state === 'kept')
     setYou(next)
@@ -96,7 +96,7 @@ export default function App() {
         small={<Widget size="small" me={me} streaks={streaks} now={now} />} />)}</div>
     </section>
 
-    {opened && <Together key={open} streak={opened} now={now} onClose={() => setOpen(undefined)} />}
+    {opened && <Together key={open} streak={opened} now={now} onClose={() => setOpen(undefined)} onNudge={async () => "Nudges aren't sent in this preview."} />}
 
     {snapping && <Snap workout="Upper B" sample={samplePhoto} onShare={share} onClose={() => setSnapping(false)} />}
 

@@ -1,0 +1,3 @@
+# Copy to .dev.vars to log in from your own computer. Never commit the copy.
+HEVY_CLIENT_ID=
+HEVY_CLIENT_SECRET=

@@ -5,7 +5,7 @@ import type { Member } from './streaks.ts'
 
 const now = new Date('2026-12-17T18:00:00Z')
 const member = (at?: string): Member =>
-  ({ id: 'x', name: 'x', goal: 3, timeZone: 'UTC', workouts: [], photo: at ? { src: 'a.jpg', at } : undefined })
+  ({ id: 'x', name: 'x', goal: 3, timeZone: 'UTC', days: [], photo: at ? { src: 'a.jpg', at } : undefined })
 
 test('partners can see a photo for 24 hours', () => {
   assert.ok(freshPhoto(member('2026-12-17T18:00:00Z'), now))

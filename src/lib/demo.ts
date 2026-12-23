@@ -1,6 +1,6 @@
-import { dayNumber, type Friend, type Workout } from './streaks.ts'
+import { dayNumber, type Friend } from './streaks.ts'
 
-// Sample group in the shape Hevy's API returns, so it runs through the real streak logic.
+// Sample group, run through the real streak logic.
 
 const timeZone = 'UTC'
 const DAY = 86_400_000
@@ -11,20 +11,17 @@ export function demoNow(real = new Date()): Date {
   return new Date((day - ((day + 3) % 7) + 3) * DAY + 19 * 3_600_000)
 }
 
-export const makeWorkout = (start: number, title: string): Workout =>
-  ({ id: `demo-${start}`, title, start_time: new Date(start).toISOString() })
-
 /** `week` is the days trained so far this week, 0 = Monday. */
 type Seed = { photo?: string; name: string; goal: number; pastWeeks: number; week: number[]; isNew?: boolean }
 
 function build({ name, goal, pastWeeks, week, isNew, photo }: Seed, now: Date): Friend {
   const monday = demoNow(now).getTime() - 3 * DAY - 19 * 3_600_000
-  const at = (day: number, hour: number) => makeWorkout(monday + day * DAY + hour * 3_600_000, 'Session')
-  const workouts = week.map(d => at(d, 7))
+  const first = dayNumber(new Date(monday), timeZone)
+  const days = week.map(d => first + d)
   const pattern = [0, 1, 3, 4, 5]
-  for (let w = 1; w <= pastWeeks; w++) for (const d of pattern.slice(0, goal)) workouts.push(at(d - w * 7, 18))
+  for (let w = 1; w <= pastWeeks; w++) for (const d of pattern.slice(0, goal)) days.push(first + d - w * 7)
   const since = new Date(isNew ? monday : monday - 365 * DAY).toISOString()
-  return { id: name, name, avatar: `/avatars/${name.split('.')[0]}.webp`, goal, timeZone, since, workouts,
+  return { id: name, name, avatar: `/avatars/${name.split('.')[0]}.webp`, goal, timeZone, since, days,
     photo: photo ? { src: photo, at: new Date(monday + 3 * DAY + 8 * 3_600_000).toISOString() } : undefined }
 }
 
