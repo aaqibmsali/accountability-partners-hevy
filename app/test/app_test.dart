@@ -240,6 +240,8 @@ void main() {
             return link;
           case 'canAddWidget':
             return true;
+          case 'signIn':
+            return 'spotters://signed-in?code=c1';
         }
         return null;
       });
@@ -305,6 +307,21 @@ void main() {
       await tester.tap(find.text('Add the widget'));
       expect(calls, contains('addWidget'));
     });
+
+    testWidgets('on an iPhone, signs in on a sheet', (tester) async {
+      await startPhone(tester);
+      await tester.tap(find.text('Connect with Hevy'));
+      await tester.pump();
+      expect(calls, contains('signIn'));
+      await tester.pumpAndSettle();
+      expect(opened, isEmpty);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('on an iPhone, explains how to add the widget', (tester) async {
+      await startPhone(tester, token: 't1');
+      expect(find.textContaining('tap Edit, then Add Widget'), findsOneWidget);
+      expect(find.text('Add the widget'), findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     testWidgets('signing out clears the phone', (tester) async {
       await startPhone(tester, token: 't1');

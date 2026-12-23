@@ -177,12 +177,19 @@ class _StartState extends State<_Start> {
     }
   }
 
-  Future<void> _connect() async => widget.app.open(
-    await _phone?.signInPath() ??
-        (_invite == null
-            ? '/auth/login'
-            : '/auth/login?invite=${Uri.encodeQueryComponent(_invite)}'),
-  );
+  Future<void> _connect() async {
+    final phone = _phone;
+    if (phone != null) {
+      final link = await phone.signIn(widget.app.open);
+      if (link != null) await _finishSignIn(link);
+      return;
+    }
+    widget.app.open(
+      _invite == null
+          ? '/auth/login'
+          : '/auth/login?invite=${Uri.encodeQueryComponent(_invite)}',
+    );
+  }
 
   Future<void> _signedOut() async {
     await _phone?.signOut(_api);
@@ -254,7 +261,8 @@ class _StartState extends State<_Start> {
       onRefresh: _refresh,
       onReconnect: _connect,
       onSignedOut: _signedOut,
-      onAddWidget: _canAddWidget ? _phone?.addWidget : null,
+      suggestWidget: _canAddWidget,
+      onAddWidget: _phone?.addsWidget ?? false ? _phone?.addWidget : null,
       inviteFrom: _inviteFrom,
       onAcceptInvite: _acceptInvite,
       onDismissInvite: () => widget.app.open('/'),

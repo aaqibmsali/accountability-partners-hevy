@@ -55,7 +55,7 @@ That build is signed with a debug key. Use your own key before you share it.
 The widget comes in two layouts, small and wide, and a taller one fits up to
 three partners. It asks the server for news about every 15 minutes, which is the
 most often Android allows, and straight away when you tap its refresh button.
-Android may wait longer to save battery. There is no iPhone widget yet.
+Android may wait longer to save battery.
 
 ## Connect it to Hevy
 
@@ -94,8 +94,8 @@ cd server && TEST_DATABASE_URL=postgresql://localhost/an_empty_database dart tes
 cd app && flutter test
 ```
 
-On GitHub, [`server/tool/widget_check.dart`](server/tool/widget_check.dart) also
-signs in, adds the widget and uses it on an Android emulator.
+On GitHub, two programs in [`server/tool/`](server/tool) also sign in, add the
+widget and use it, on an Android emulator and on an iPhone simulator.
 
 This is an independent project, not made or endorsed by Hevy. The look follows
 Hevy's app, without its logo. The Figtree font is under the [SIL Open Font License](app/assets/fonts/OFL.txt).

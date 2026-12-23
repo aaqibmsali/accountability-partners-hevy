@@ -64,7 +64,7 @@ jobs:
           disable-animations: false
           script: |
             adb install app/build/app/outputs/flutter-apk/app-profile.apk
-            cd server && dart run tool/widget_check.dart "$RUNNER_TEMP/widget"
+            cd server && dart run tool/android_widget_check.dart "$RUNNER_TEMP/widget"
       - name: Show what the server and the app said
         if: failure()
         run: |

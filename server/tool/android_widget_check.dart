@@ -1,54 +1,26 @@
 /// Tries the Android app and its home screen widget on a running emulator, with
 /// made-up people. The server must be running, and the app installed.
 ///
-///     dart run tool/widget_check.dart OUTPUT_DIR
+///     dart run tool/android_widget_check.dart OUTPUT_DIR
 library;
 
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:http/http.dart' as http;
-import 'package:postgres/postgres.dart';
-import 'package:shelf/shelf_io.dart' as io;
-import 'package:spotters_server/fake_hevy.dart';
+import 'story.dart';
 
 const _app = 'com.aaqibsali.spotters';
-final _server = Uri.parse('http://localhost:8080');
 late final String _output;
 
 Future<void> main(List<String> arguments) async {
   _output = arguments.single;
   Directory(_output).createSync(recursive: true);
 
-  final now = DateTime.now().toUtc();
-  final hevy = FakeHevy(
-    clientId: Platform.environment['HEVY_CLIENT_ID']!,
-    clientSecret: Platform.environment['HEVY_CLIENT_SECRET']!,
-  )..webhook = _server.resolve('/webhook/hevy');
-  // Two days of this week other than today, so today can still be logged.
-  final earlier = [
-    for (var day = 1; day <= 3; day++)
-      if (day != now.weekday) now.add(Duration(days: day - now.weekday)),
-  ];
-  hevy
-    ..addPerson('alex')
-    ..addPerson('sam')
-    ..logWorkout('alex', earlier[0])
-    ..logWorkout('alex', earlier[1])
-    ..logWorkout('sam', earlier[1]);
-  final hevyServer = await io.serve(
-    hevy.handler,
-    InternetAddress.loopbackIPv4,
-    9090,
-  );
-  final database = await Connection.openFromUrl(
-    Platform.environment['DATABASE_URL']!,
-  );
-
+  final story = await Story.start();
   try {
-    await _signInAndPair(hevy, database);
+    await _signInAndPair(story);
     await _addWidget();
-    await _useWidget(hevy, database);
+    await _useWidget(story);
     await _makeSmall();
     await _signOut();
   } catch (_) {
@@ -67,13 +39,12 @@ Future<void> main(List<String> arguments) async {
     );
     rethrow;
   } finally {
-    await database.close();
-    await hevyServer.close(force: true);
+    await story.close();
   }
   print('The app and its widget work.');
 }
 
-Future<void> _signInAndPair(FakeHevy hevy, Connection database) async {
+Future<void> _signInAndPair(Story story) async {
   await _adb(['reverse', 'tcp:8080', 'tcp:8080']);
   await _adb(['reverse', 'tcp:9090', 'tcp:9090']);
   // Skips Chrome's welcome pages.
@@ -91,61 +62,13 @@ Future<void> _signInAndPair(FakeHevy hevy, Connection database) async {
   await _tap('3( days)?');
   await _tap('Save goal');
   await _tap('Invite a partner');
-  final invite = await _find('http://localhost:8080/invite/.*');
+  await _find('http://localhost:8080/invite/.*');
   await _screenshot('invite');
 
-  await _joinAs('sam', hevy, invite.text.split('/').last);
-  // Four earlier weeks, as if they had been partners for longer.
-  await database.execute(
-    "update pairs set created_at = now() - interval '28 days'",
-  );
-  await database.execute(
-    'insert into goals select user_id, week - 35, days from goals',
-  );
-  await database.execute(
-    "insert into workouts select id, 'earlier-' || n, "
-    "date_trunc('week', now()) - n * interval '1 day' + interval '12 hours' "
-    'from users, generate_series(1, 28) n where n % 7 in (1, 3, 5)',
-  );
+  await story.samJoins();
   await _tap('Close');
   await _tap('Check for new workouts');
   await _find('Add the widget');
-}
-
-/// The partner uses the website.
-Future<void> _joinAs(String username, FakeHevy hevy, String invite) async {
-  final client = http.Client();
-  final cookies = <String, String>{};
-  Future<http.Response> send(String method, Uri uri, [Object? body]) async {
-    final request = http.Request(method, uri)
-      ..followRedirects = false
-      ..headers['x-app'] = '1'
-      ..headers['cookie'] = cookies.entries
-          .map((cookie) => '${cookie.key}=${cookie.value}')
-          .join('; ');
-    if (body != null) request.body = jsonEncode(body);
-    final response = await http.Response.fromStream(await client.send(request));
-    if (response.statusCode >= 400) throw '$uri: ${response.body}';
-    for (final cookie
-        in response.headersSplitValues['set-cookie'] ?? const <String>[]) {
-      final parsed = Cookie.fromSetCookieValue(cookie);
-      cookies[parsed.name] = parsed.value;
-    }
-    return response;
-  }
-
-  final login = await send('GET', _server.resolve('/auth/login'));
-  final state = Uri.parse(login.headers['location']!).queryParameters['state']!;
-  await send(
-    'GET',
-    _server.replace(
-      path: '/auth/callback',
-      queryParameters: {'state': state, 'code': hevy.codeFor(username)},
-    ),
-  );
-  await send('PUT', _server.resolve('/api/goal'), {'days': 2});
-  await send('POST', _server.resolve('/api/invites/$invite/accept'));
-  client.close();
 }
 
 Future<void> _addWidget() => _record('add', () async {
@@ -160,21 +83,19 @@ Future<void> _addWidget() => _record('add', () async {
   await _screenshot('widget');
 });
 
-Future<void> _useWidget(FakeHevy hevy, Connection database) async {
+Future<void> _useWidget(Story story) async {
   await _record('partner-trains', () async {
     await _pause(2);
-    await hevy.announce('sam', hevy.logWorkout('sam', DateTime.now()));
+    await story.samTrains();
     await _tap('Check for new workouts');
     await _find('2/2');
     await _pause(4);
   });
   await _screenshot('partner-done');
 
-  late final FakeWorkout today;
   await _record('both-done', () async {
     await _pause(2);
-    today = hevy.logWorkout('alex', DateTime.now());
-    await hevy.announce('alex', today);
+    await story.alexTrains();
     await _tap('Check for new workouts');
     await _find('3/3');
     await _find('5');
@@ -183,20 +104,7 @@ Future<void> _useWidget(FakeHevy hevy, Connection database) async {
   });
   await _screenshot('both-done');
 
-  // The latest moment: a goal that needs every day left, starting today.
-  for (final workout in hevy.people['alex']!.workouts) {
-    workout
-      ..deleted = true
-      ..updated = DateTime.now().toUtc();
-  }
-  await database.execute(
-    Sql.named(
-      "update goals set days = @days where user_id = 'id-alex' "
-      "and week = date_trunc('week', now())::date",
-    ),
-    parameters: {'days': 8 - DateTime.now().toUtc().weekday},
-  );
-  await hevy.announce('alex', today);
+  await story.alexIsLate();
   await _record('urgent', () async {
     await _pause(2);
     await _tap('Check for new workouts');

@@ -18,6 +18,7 @@ class HomePage extends StatelessWidget {
     this.inviteFrom,
     this.onAcceptInvite,
     this.onDismissInvite,
+    this.suggestWidget = false,
     this.onAddWidget,
   });
 
@@ -32,7 +33,10 @@ class HomePage extends StatelessWidget {
   final VoidCallback? onAcceptInvite;
   final VoidCallback? onDismissInvite;
 
-  /// Set when the phone can add the widget and doesn't have it yet.
+  /// Whether this is a phone without the widget.
+  final bool suggestWidget;
+
+  /// Null when the person has to add the widget by hand.
   final VoidCallback? onAddWidget;
 
   /// Runs [action] and shows the reason if it fails.
@@ -206,12 +210,13 @@ class HomePage extends StatelessWidget {
               onPressed: onAcceptInvite,
               onDismiss: onDismissInvite,
             ),
-          if (home.pairs.isNotEmpty && onAddWidget != null)
+          if (home.pairs.isNotEmpty && suggestWidget)
             _Notice(
               text:
                   'See your streaks on your home screen, without opening the '
-                  'app.',
-              action: 'Add the widget',
+                  'app.'
+                  '${onAddWidget == null ? ' Touch and hold the home screen, tap Edit, then Add Widget, and search for Spotters.' : ''}',
+              action: onAddWidget == null ? null : 'Add the widget',
               onPressed: onAddWidget,
             ),
           const SizedBox(height: 4),
