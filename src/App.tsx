@@ -78,7 +78,7 @@ export default function App() {
 
     <section className="phones-section" aria-labelledby="sizes-title">
       <h2 id="sizes-title">On your home screen</h2>
-      <p className="muted">The medium and small sizes, as a mockup. Phone widgets would need an iPhone and Android app.</p>
+      <p className="muted">The medium and small sizes, as a mockup. Phone widgets would need an iPhone and Android app. Swipe up on the square one, or tap it, to roll through its faces.</p>
       <div className="phones">{(['ios', 'android'] as const).map(os => <Phone key={os} os={os} date={today}
         medium={<Widget size="medium" standings={standings} you={YOU} />}
         small={<Widget size="small" standings={standings} you={YOU} />} />)}</div>

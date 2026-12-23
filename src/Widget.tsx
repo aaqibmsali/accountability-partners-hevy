@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { StreakCount, Dots, plural } from './parts.tsx'
+import { SmallWidget } from './SmallWidget.tsx'
 import { rank, type Metric, type Standing } from './lib/scoring.ts'
 
 export type Size = 'small' | 'medium' | 'large'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const METRICS: [Metric, string][] = [['days', 'Days'], ['volume', 'Volume'], ['time', 'Time']]
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 function duration(minutes: number) {
   const total = Math.round(minutes)
@@ -30,10 +30,6 @@ function outlook(s: Standing) {
   }
 }
 
-function Flame() {
-  return <svg className="flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-2.2 1-3.8 2.2-5 .3 1.6 1 2.6 2 3C10 8.5 10.5 5 12 2Z" /></svg>
-}
-
 function Avatar({ s }: { s: Standing }) {
   return <span className="avatar" aria-hidden="true">
     {s.member.avatar ? <img src={s.member.avatar} alt="" width={96} height={96} /> : s.member.name[0]?.toUpperCase()}
@@ -47,12 +43,6 @@ function Calendar({ s }: { s: Standing }) {
       <small>{DAYS[i]}</small><b>{new Date((s.monday + i) * 86_400_000).getUTCDate()}</b>
     </span>)}
   </div>
-}
-
-function Dots({ s }: { s: Standing }) {
-  return <span className="dots" aria-hidden="true">
-    {s.trained.map((done, i) => <span key={i} className={`dot${done ? ' done' : ''}${i === s.today ? ' today' : ''}`} />)}
-  </span>
 }
 
 /** Hevy's completed-set tick, for a completed week. */
@@ -104,10 +94,6 @@ function Leaderboard({ rows, metric, you, compact = false }: { rows: Standing[];
   </ol>
 }
 
-function StreakCount({ s }: { s: Standing }) {
-  return <p className="streak"><Flame /><strong>{s.streak}</strong><span>week streak</span></p>
-}
-
 export function Widget({ size, standings, you, onInvite }: { size: Size; standings: Standing[]; you: string; onInvite?: () => void }) {
   const [metric, setMetric] = useState<Metric>('days')
   const rows = rank(standings, size === 'large' ? metric : 'days')
@@ -115,11 +101,7 @@ export function Widget({ size, standings, you, onInvite }: { size: Size; standin
   if (!mine) return null
   const place = rows.indexOf(mine) + 1
 
-  if (size === 'small') return <section className="widget small" aria-label="Your streak">
-    <StreakCount s={mine} />
-    <Dots s={mine} />
-    <p className="foot"><span>{score(mine, 'days')} days</span><span>#{place}</span></p>
-  </section>
+  if (size === 'small') return <SmallWidget rows={rows} place={place} />
 
   if (size === 'medium') return <section className="widget medium" aria-label="Your streak and the leaderboard">
     <div className="mine">

@@ -32,6 +32,8 @@ export type Standing = {
   member: Member
   /** This week's Monday, as a day number. */
   monday: number
+  /** Every day trained, as day numbers. */
+  trainedDays: Set<number>
   /** Monday to Sunday. */
   trained: boolean[]
   days: number
@@ -57,7 +59,7 @@ export function dayNumber(time: string | Date, timeZone: string): number {
 }
 
 /** 0 = Monday. 1970-01-01 was a Thursday. */
-const weekday = (day: number) => (day + 3) % 7
+export const weekday = (day: number) => (day + 3) % 7
 const weekStart = (day: number) => day - weekday(day)
 
 /** Warm-up sets don't count. */
@@ -76,11 +78,13 @@ export function getStanding(member: Member, now: Date): Standing {
 
   // Days, not workouts: two sessions in one day is still one day of showing up.
   const daysByWeek = new Map<number, Set<number>>()
+  const trainedDays = new Set<number>()
   let volume = 0
   let minutes = 0
   for (const w of member.workouts) {
     const day = dayNumber(w.start_time, timeZone)
     if (day > todayNumber) continue
+    trainedDays.add(day)
     const week = weekStart(day)
     if (!daysByWeek.has(week)) daysByWeek.set(week, new Set())
     daysByWeek.get(week)!.add(weekday(day))
@@ -99,7 +103,7 @@ export function getStanding(member: Member, now: Date): Standing {
   const daysLeft = 7 - today - (thisWeek.has(today) ? 1 : 0)
   const status: Status = needed <= 0 ? 'hit' : needed > daysLeft ? 'missed' : needed === daysLeft ? 'at-risk' : 'on-track'
 
-  return { member, monday, trained: Array.from({ length: 7 }, (_, i) => thisWeek.has(i)), days, volume, minutes, streak, status, today }
+  return { member, monday, trainedDays, trained: Array.from({ length: 7 }, (_, i) => thisWeek.has(i)), days, volume, minutes, streak, status, today }
 }
 
 /** Best first. Level on the chosen metric? More time trained wins, then name. */
