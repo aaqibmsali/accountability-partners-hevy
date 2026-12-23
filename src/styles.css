@@ -56,7 +56,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; bo
 .day { width: 8px; height: 8px; border-radius: 50%; background: #48484a; }
 .day.done { background: var(--done); }
 .day.today:not(.done) { background: none; box-shadow: inset 0 0 0 1.5px var(--muted); }
-.week-labels { justify-content: space-between; }
+.week-labels { justify-content: space-between; gap: 0; }
 .week-labels .day { width: 36px; height: 36px; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--muted); background: var(--raised); }
 .week-labels .day.done { background: var(--done); color: #000; }
 .week-labels .day.today:not(.done) { color: var(--text); background: none; }
