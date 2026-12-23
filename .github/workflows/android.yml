@@ -69,7 +69,9 @@ jobs:
         if: failure()
         run: |
           cat "$RUNNER_TEMP/server.log"
-          tail -n 200 "$RUNNER_TEMP/widget/app.log" || true
+          tail -n 100 "$RUNNER_TEMP/widget/app.log"
+          # The texts on the screen when it failed.
+          grep -oE '(text|content-desc)="[^"]+"' "$RUNNER_TEMP/widget/failed.xml"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
