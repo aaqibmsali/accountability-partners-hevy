@@ -18,6 +18,7 @@ class HomePage extends StatelessWidget {
     this.inviteFrom,
     this.onAcceptInvite,
     this.onDismissInvite,
+    this.onGetPhoneApp,
     this.suggestWidget = false,
     this.onAddWidget,
   });
@@ -32,6 +33,9 @@ class HomePage extends StatelessWidget {
   final String? inviteFrom;
   final VoidCallback? onAcceptInvite;
   final VoidCallback? onDismissInvite;
+
+  /// Null in the phone app itself.
+  final VoidCallback? onGetPhoneApp;
 
   /// Whether this is a phone without the widget.
   final bool suggestWidget;
@@ -90,6 +94,17 @@ class HomePage extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
+          if (onGetPhoneApp case final getPhoneApp?) ...[
+            ListTile(
+              leading: const Icon(Icons.phone_iphone),
+              title: const Text('Get the home screen widget'),
+              onTap: () {
+                Navigator.pop(sheet);
+                getPhoneApp();
+              },
+            ),
+            const Divider(height: 1, color: line),
+          ],
           ListTile(
             leading: const Icon(Icons.logout),
             title: const Text('Sign out'),

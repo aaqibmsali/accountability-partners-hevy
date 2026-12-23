@@ -261,6 +261,7 @@ class _StartState extends State<_Start> {
       onRefresh: _refresh,
       onReconnect: _connect,
       onSignedOut: _signedOut,
+      onGetPhoneApp: _phone == null ? () => widget.app.open('/get') : null,
       suggestWidget: _canAddWidget,
       onAddWidget: _phone?.addsWidget ?? false ? _phone?.addWidget : null,
       inviteFrom: _inviteFrom,

@@ -10,6 +10,8 @@ class Config {
     required this.tokenKey,
     this.port = 8080,
     this.webDir,
+    this.iPhoneAppUrl,
+    this.androidAppUrl,
     Uri? hevyAuthBase,
     Uri? hevyApiBase,
   }) : hevyAuthBase = hevyAuthBase ?? Uri.parse('https://hevy.com'),
@@ -44,6 +46,8 @@ class Config {
       tokenKey: base64.decode(need('TOKEN_KEY')),
       port: int.parse(env['PORT'] ?? '8080'),
       webDir: env['WEB_DIR'],
+      iPhoneAppUrl: optionalUri('IPHONE_APP_URL'),
+      androidAppUrl: optionalUri('ANDROID_APP_URL'),
       hevyAuthBase: optionalUri('HEVY_AUTH_BASE'),
       hevyApiBase: optionalUri('HEVY_API_BASE'),
     );
@@ -61,6 +65,10 @@ class Config {
 
   /// The built Flutter web app. Null when `flutter run` serves it instead.
   final String? webDir;
+
+  /// Where the page at `/get` sends people for the phone apps, if they exist.
+  final Uri? iPhoneAppUrl;
+  final Uri? androidAppUrl;
   final Uri hevyAuthBase;
   final Uri hevyApiBase;
 

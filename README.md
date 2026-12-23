@@ -35,27 +35,20 @@ Open <http://localhost:8080> and connect as "alex". Invite a partner, open the
 link in a private window and connect as "sam". On <http://localhost:9090> you can
 log workouts for them.
 
-## The Android app and widget
+## The phone apps and widgets
 
-With the server above running, and an Android emulator or a phone plugged in:
+With the server above running, on an iPhone simulator use `cd app && flutter run`.
+On an Android emulator or a phone that is plugged in:
 
 ```sh
 adb reverse tcp:8080 tcp:8080 && adb reverse tcp:9090 tcp:9090
 cd app && flutter run
 ```
 
-For a hosted server, build the app with its address:
-
-```sh
-flutter build apk --dart-define=SERVER_URL=https://your-server
-```
-
-That build is signed with a debug key. Use your own key before you share it.
-
-The widget comes in two layouts, small and wide, and a taller one fits up to
-three partners. It asks the server for news about every 15 minutes, which is the
-most often Android allows, and straight away when you tap its refresh button.
-Android may wait longer to save battery.
+The widget comes in small and wide sizes, and the largest fits more than one
+partner. A refresh button asks for news at once. Otherwise Android asks about
+every 15 minutes, the most often it allows. iOS decides for itself, usually a few
+times an hour at most.
 
 ## Connect it to Hevy
 
@@ -69,11 +62,54 @@ Android may wait longer to save battery.
 Run one copy of the server. Hevy's refresh tokens work only once, and the server
 guards against using one twice within a single process.
 
+## Share it
+
+Send people to `<APP_URL>/get`. It leads to the iPhone, Android and browser
+versions. Until Hevy has reviewed the app, only 10 Hevy accounts can connect.
+
+The **Release** workflow makes the phone versions. It sends the iPhone app to
+TestFlight and puts `spotters.apk` on the releases page. To set it up once:
+
+1. On [developer.apple.com](https://developer.apple.com/account/resources/identifiers/list),
+   under Identifiers, add the app group `group.com.aaqibsali.spotters`. Then add the
+   app IDs `com.aaqibsali.spotters` and `com.aaqibsali.spotters.widget`. Turn on
+   App Groups for both and choose that group.
+2. On [appstoreconnect.apple.com](https://appstoreconnect.apple.com/apps), add an
+   app with the bundle ID `com.aaqibsali.spotters`.
+3. There, under Users and Access > Integrations, make a team key with the Admin
+   role. Apple's cloud signing needs that role.
+4. Make a key for signing the Android app, and keep a copy. Without it, people
+   can't update the app they have:
+
+   ```sh
+   openssl req -x509 -newkey rsa:2048 -days 10000 -subj /CN=Spotters -keyout key.pem -out cert.pem
+   openssl pkcs12 -export -name spotters -inkey key.pem -in cert.pem -out release.p12
+   base64 -i release.p12 | pbcopy
+   ```
+
+5. In this repository's settings, under Secrets and variables > Actions, add:
+
+   | Secret | Value |
+   |---|---|
+   | `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` | Shown next to the Apple key |
+   | `APPLE_API_KEY` | Everything in the `.p8` file |
+   | `ANDROID_KEYSTORE` | What step 4 copied |
+   | `ANDROID_KEYSTORE_PASSWORD` | The export password from step 4 |
+
+   | Variable | Value |
+   |---|---|
+   | `SERVER_URL` | The same as `APP_URL` |
+   | `APPLE_TEAM_ID` | From your Apple membership details |
+
+Then run Actions > Release. In App Store Connect, under TestFlight, make an
+external group, add the build and turn on its public link. Apple reviews the first
+build. Give the server both links with `IPHONE_APP_URL` and `ANDROID_APP_URL`.
+
 ## How it works
 
-- `app/` is the Flutter app, for Android and the web.
-- `app/android/` also holds the widget, in Kotlin. Android draws widgets itself, so
-  they can't be made in Flutter.
+- `app/` is the Flutter app, for phones and the web.
+- `app/android/` and `app/ios/` also hold the widgets, in Kotlin and Swift. Phones
+  draw widgets themselves, so they can't be made in Flutter.
 - `server/` is a Dart server. It handles Hevy sign-in, reads workouts, works out
   streaks and serves the app. It exists because Hevy's sign-in needs a secret that
   can't be put inside an app.

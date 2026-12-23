@@ -119,6 +119,15 @@ void main() {
     expect(opened, ['/']);
   });
 
+  testWidgets('leads to the phone apps', (tester) async {
+    await start(tester, home: homeJson());
+    await tester.tap(find.byTooltip('Account'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Get the home screen widget'));
+    await tester.pumpAndSettle();
+    expect(opened, ['/get']);
+  });
+
   testWidgets('shows a link to send', (tester) async {
     await start(tester, home: homeJson());
     await tester.scrollUntilVisible(find.text('Invite a partner'), 100);

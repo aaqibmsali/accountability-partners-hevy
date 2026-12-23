@@ -7,6 +7,7 @@ import 'package:shelf_router/shelf_router.dart';
 import 'package:shelf_static/shelf_static.dart';
 
 import 'config.dart';
+import 'get_page.dart';
 import 'hevy.dart';
 import 'secrets.dart';
 import 'service.dart';
@@ -17,7 +18,7 @@ const _stateCookie = 'oauth_state';
 const _appCookie = 'oauth_app';
 const _maxBody = 64 * 1024;
 
-/// The hex SHA-256 of a secret that only the Android app knows.
+/// The hex SHA-256 of a secret that only the phone app knows.
 final _challenge = RegExp(r'^[0-9a-f]{64}$');
 final _inviteCode = RegExp(r'^[A-Za-z0-9_-]{10,40}$');
 
@@ -55,6 +56,12 @@ Handler buildApp(Config config, Service service, HevyClient hevy) {
 
   final router = Router(notFoundHandler: _notFound)
     ..get('/healthz', (Request _) => _json({'ok': true}))
+    ..get('/get', (Request _) {
+      return Response.ok(
+        getPage(iPhone: config.iPhoneAppUrl, android: config.androidAppUrl),
+        headers: {'content-type': 'text/html; charset=utf-8'},
+      );
+    })
     ..get('/auth/login', (Request request) {
       final invite = request.url.queryParameters['invite'] ?? '';
       final state = randomToken();
@@ -246,7 +253,7 @@ Response _openApp(Map<String, String> query) {
   );
 }
 
-/// The Android app and its widget send a header. Browsers send a cookie.
+/// The phone apps and their widgets send a header. Browsers send a cookie.
 String? _sessionToken(Request request) {
   final header = request.headers['authorization'] ?? '';
   return header.startsWith('Bearer ')
