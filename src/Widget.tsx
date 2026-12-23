@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef } from 'react'
 import { Avatar, Calendar, Count, Dots, myPart, status } from './parts.tsx'
 import { SmallWidget } from './SmallWidget.tsx'
+import { CameraIcon } from './Print.tsx'
+import { freshPhoto } from './lib/photos.ts'
 import { byUrgency, type Streak, type Week } from './lib/streaks.ts'
 
 export type Size = 'small' | 'medium' | 'large'
@@ -23,14 +25,15 @@ function useReorder(order: string) {
   return list
 }
 
-function Streaks({ streaks, compact = false, onOpen }: { streaks: Streak[]; compact?: boolean; onOpen?: (id: string) => void }) {
+function Streaks({ streaks, now, compact = false, onOpen }: { streaks: Streak[]; now: Date; compact?: boolean; onOpen?: (id: string) => void }) {
   const list = useReorder(streaks.map(s => s.them.member.id).join())
   return <ul ref={list} className={compact ? 'friends friends-compact' : 'friends'}>
     {streaks.map(s => {
       const { id, name } = s.them.member
+      const photo = freshPhoto(s.them.member, now)
       const row = <>
-        <Avatar of={s.them.member} />
-        <span className="who"><span className="name">{name}</span>{!compact && <span className="sub">{status(s)}</span>}</span>
+        <Avatar of={s.them.member} ring={!!photo} />
+        <span className="who"><span className="name">{name}</span>{!compact && <span className="sub">{status(s)}</span>}{photo && <span className="sr">New photo</span>}</span>
         <Count streak={s} />
       </>
       return <li key={id} data-id={id} className={s.state}>
@@ -40,16 +43,16 @@ function Streaks({ streaks, compact = false, onOpen }: { streaks: Streak[]; comp
   </ul>
 }
 
-type Props = { size: Size; me: Week; streaks: Streak[]; onInvite?: () => void; onOpen?: (id: string) => void }
+type Props = { size: Size; me: Week; streaks: Streak[]; now: Date; onSnap?: () => void; onInvite?: () => void; onOpen?: (id: string) => void }
 
-export function Widget({ size, me, streaks, onInvite, onOpen }: Props) {
+export function Widget({ size, me, streaks, now, onSnap, onInvite, onOpen }: Props) {
   const sorted = [...streaks].sort(byUrgency)
-  if (size === 'small') return <SmallWidget me={me} streaks={sorted} />
+  if (size === 'small') return <SmallWidget me={me} streaks={sorted} now={now} />
 
   const progress = <p className="progress"><strong>{me.days}</strong> of {me.member.goal} days</p>
   if (size === 'medium') return <section className="widget medium" aria-label="Your week and your streaks">
     <div className="mine">{progress}<Dots of={me} /><p className="muted">{myPart(me, streaks)}</p></div>
-    <Streaks streaks={sorted.slice(0, 3)} compact />
+    <Streaks streaks={sorted.slice(0, 3)} now={now} compact />
   </section>
 
   return <section className="widget large" aria-labelledby="widget-title">
@@ -60,8 +63,11 @@ export function Widget({ size, me, streaks, onInvite, onOpen }: Props) {
     <div className="mine">
       <div className="mine-top">{progress}<p className="muted">{myPart(me, streaks)}</p></div>
       <Calendar of={me} />
+      {onSnap && me.trained[me.today] && (freshPhoto(me.member, now)
+        ? <p className="shared"><img src={me.member.photo!.src} alt="" width={480} height={480} />Your photo is with your partners for 24 hours</p>
+        : <button type="button" className="secondary snap-button" onClick={onSnap}><CameraIcon />Add today's photo</button>)}
     </div>
     <h3>Your streaks</h3>
-    <Streaks streaks={sorted} onOpen={onOpen} />
+    <Streaks streaks={sorted} now={now} onOpen={onOpen} />
   </section>
 }

@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar, Count, Dots, plural, status } from './parts.tsx'
+import { Print } from './Print.tsx'
+import { freshPhoto, photoAge } from './lib/photos.ts'
 import type { Streak, Week } from './lib/streaks.ts'
 
 /** One shared streak up close. Opens when mounted. */
-export function Together({ streak, onClose }: { streak: Streak; onClose: () => void }) {
+export function Together({ streak, now, onClose }: { streak: Streak; now: Date; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [nudged, setNudged] = useState(false)
   useEffect(() => { dialog.current?.showModal() }, [])
 
   const { me, them, weeks, state } = streak
   const name = them.member.name
+  const prints = [{ member: me.member, label: 'You' }, { member: them.member, label: name }]
+    .flatMap(p => { const photo = freshPhoto(p.member, now); return photo ? [{ ...p, photo }] : [] })
   const line = (week: Week, label: string) => <li>
     <Avatar of={week.member} /><span className="who"><b>{label}</b><span className="sub">{week.days} of {week.member.goal} days</span></span><Dots of={week} />
   </li>
@@ -22,7 +26,9 @@ export function Together({ streak, onClose }: { streak: Streak; onClose: () => v
     <div className="together-body">
       <header><h2 id="together-title">You and {name}</h2><button type="button" className="link" onClick={() => dialog.current?.close()}>Done</button></header>
       <div className={`pair ${state}`}>
-        <div className="faces-pair"><Avatar of={me.member} /><Avatar of={them.member} /></div>
+        {prints.length
+          ? <div className={`prints of-${prints.length}`}>{prints.map(p => <Print key={p.label} photo={p.photo} alt={`Workout photo from ${p.label === 'You' ? 'you' : name}`} caption={p.label} note={photoAge(p.photo, now)} />)}</div>
+          : <div className="faces-pair"><Avatar of={me.member} /><Avatar of={them.member} /></div>}
         <Count streak={streak} />
         {weeks > 0 && <p className="muted" aria-hidden="true">{weeks === 1 ? 'week' : 'weeks'} together</p>}
       </div>

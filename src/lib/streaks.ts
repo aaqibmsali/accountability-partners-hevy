@@ -4,10 +4,14 @@
 /** The parts of a workout from Hevy's `GET /v1/workouts` that we use. Only when, never what or how heavy. */
 export type Workout = { id: string; title: string; start_time: string }
 
+/** One instant photo from a workout, kept by us rather than Hevy. */
+export type Photo = { src: string; at: string }
+
 export type Member = {
   id: string
   name: string
   avatar?: string
+  photo?: Photo
   /** Training days per week this person has committed to, 1 to 7. */
   goal: number
   /** IANA zone. Each person's week starts on their own Monday. */

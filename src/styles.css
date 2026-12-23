@@ -84,7 +84,7 @@ button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; bord
 .faces::-webkit-scrollbar { display: none; }
 .faces:active { cursor: grabbing; }
 .faces:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; }
-.face { height: 100%; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; scroll-snap-align: start; scroll-snap-stop: always; }
+.face { position: relative; height: 100%; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; scroll-snap-align: start; scroll-snap-stop: always; }
 .pager { position: absolute; right: 5px; top: 50%; translate: 0 -50%; display: grid; gap: 5px; opacity: 0; transition: opacity .3s; pointer-events: none; }
 .pager.show { opacity: 1; }
 .pager i { width: 4px; height: 4px; border-radius: 50%; background: #6a6a70; transition: background .2s; }
@@ -109,7 +109,6 @@ button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; bord
 .large h3 { padding: 14px 14px 0; }
 dialog { width: min(388px, calc(100vw - 32px)); padding: 20px; border: 0; border-radius: 14px; background: var(--panel); color: inherit; }
 dialog[open] { display: grid; gap: 12px; }
-dialog.compare[open] { display: block; }
 dialog::backdrop { background: rgb(0 0 0 / .7); }
 
 /* Streaks */
@@ -177,12 +176,49 @@ dialog.together[open] { display: block; }
 .together .notice:empty { display: none; }
 .together .notice { min-height: 0; color: var(--muted); text-align: center; font-size: 13px; }
 
+/* Instant photos */
+.avatar.ring { outline: 2px solid var(--blue); outline-offset: 2px; }
+.print { margin: 0; padding: 9px 9px 0; border-radius: 4px; background: #f4f2ec; color: #1b1b1d; text-align: left; box-shadow: 0 6px 18px rgb(0 0 0 / .45); }
+.film { display: block; aspect-ratio: 1; border-radius: 2px; overflow: hidden; background: #17181b; }
+.film img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.print figcaption, .blank { display: grid; align-content: center; min-height: 50px; line-height: 1.25; }
+.print b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.print figcaption span { font-size: 13px; color: #5d5d62; }
+.developing img { animation: develop 2.6s ease-out both; }
+@keyframes develop {
+  from { filter: brightness(.12) sepia(1) saturate(.3) blur(5px); }
+  45% { filter: brightness(.6) sepia(.7) saturate(.5) blur(2px); }
+  to { filter: none; }
+}
+.snap header { display: flex; justify-content: space-between; align-items: center; }
+.snap .print { width: min(100%, 250px); justify-self: center; rotate: -2deg; }
+.snap .empty .film { display: grid; place-items: center; color: #fff; }
+.snap .empty .icon { width: 44px; height: 44px; }
+.snap .blank { font-weight: 600; text-align: center; }
+.snap .muted { text-align: center; text-wrap: balance; }
+.error { color: var(--risk); }
+.error:empty { display: none; }
+.snap-button { margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.shared { margin-top: 12px; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.shared img { width: 36px; height: 36px; border: 3px solid #f4f2ec; border-radius: 3px; object-fit: cover; }
+.prints { width: 100%; display: flex; justify-content: center; padding: 4px 0 12px; }
+.prints .print { width: 52%; min-width: 0; }
+.prints.of-1 .print { width: 66%; }
+.prints .print:first-child { rotate: -3deg; }
+.prints .print + .print { rotate: 3deg; margin: 10px 0 -10px -2%; }
+.photo-face, .photo-face > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.photo-face img { object-fit: cover; }
+/* A plain layer, not a z-index overlay: that made Chrome drop short swipes. */
+.over { padding: 14px; display: flex; flex-direction: column; justify-content: space-between; background: linear-gradient(rgb(0 0 0 / .5), transparent 40%, transparent 50%, rgb(0 0 0 / .78)); }
+.small .photo-face .count { font-size: 22px; }
+.small .photo-face .count .flame { width: 22px; height: 22px; }
+
 /* Mock phones */
 .phones-section { width: min(100vw - 24px, 840px); position: relative; left: 50%; translate: -50% 0; }
 .phones-section > p { margin-top: 4px; max-width: 412px; }
 .phones { display: flex; flex-wrap: wrap; justify-content: center; gap: 32px 40px; margin-top: 20px; }
 .phone-wrap { margin: 0; }
-figcaption { margin-top: 12px; text-align: center; color: var(--muted); }
+.phones figcaption { margin-top: 12px; text-align: center; color: var(--muted); }
 .phone { position: relative; width: 390px; height: 800px; display: flex; flex-direction: column; border: 10px solid #0b0b0c; box-shadow: 0 0 0 2px #4a4b50; overflow: hidden; color: #fff; }
 .phone.ios { border-radius: 58px; background: radial-gradient(120% 60% at 80% 0, #3f7f95, transparent 70%), linear-gradient(#1d4a63, #0f2636 55%, #0a141d); }
 .phone.android { border-radius: 42px; background: radial-gradient(110% 55% at 20% 100%, #b5583a, transparent 70%), linear-gradient(#2b3a35, #5a3d32 70%, #7c4430); }
@@ -222,4 +258,4 @@ figcaption { margin-top: 12px; text-align: center; color: var(--muted); }
 @media (max-width: 413px) { .phone { zoom: .92; } }
 @media (max-width: 383px) { .phone { zoom: .86; } }
 @media (max-width: 359px) { .phone { zoom: .75; } }
-@media (prefers-reduced-motion: reduce) { .pager { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pager { transition: none; } .developing img { animation: none; } }

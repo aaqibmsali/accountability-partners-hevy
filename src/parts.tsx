@@ -4,8 +4,9 @@ import type { Member, Streak, Week } from './lib/streaks.ts'
 
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-export function Avatar({ of }: { of: Member }) {
-  return <span className="avatar" aria-hidden="true">
+/** `ring` marks someone with a photo to see. */
+export function Avatar({ of, ring = false }: { of: Member; ring?: boolean }) {
+  return <span className={ring ? 'avatar ring' : 'avatar'} aria-hidden="true">
     {of.avatar ? <img src={of.avatar} alt="" width={96} height={96} /> : of.name[0]?.toUpperCase()}
   </span>
 }

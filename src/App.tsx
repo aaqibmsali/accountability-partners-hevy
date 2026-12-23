@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from 'react'
 import { Phone } from './Phone.tsx'
+import { Snap } from './Snap.tsx'
 import { Together } from './Together.tsx'
 import { Widget, type Size } from './Widget.tsx'
 import { getStreak, getWeek } from './lib/streaks.ts'
-import { demoFriends, demoNewFriend, demoNow, demoYou, makeWorkout } from './lib/demo.ts'
+import { demoFriends, demoNewFriend, demoNow, demoYou, makeWorkout, samplePhoto } from './lib/demo.ts'
 
 // Outline icons for the mock profile screen around the widget.
 const ICONS = {
@@ -29,11 +30,12 @@ export default function App() {
   const [friends, setFriends] = useState(() => demoFriends(now))
   const [notice, setNotice] = useState('')
   const [open, setOpen] = useState<string>()
+  const [snapping, setSnapping] = useState(false)
   const invite = useRef<HTMLDialogElement>(null)
   const me = useMemo(() => getWeek(you, now), [you])
   const streaks = useMemo(() => friends.map(f => getStreak(me, f, now)), [me, friends])
 
-  if (embedded) return <main className="embed"><Widget size={embedded} me={me} streaks={streaks} /></main>
+  if (embedded) return <main className="embed"><Widget size={embedded} me={me} streaks={streaks} now={now} /></main>
 
   const friend = demoNewFriend(now)
   const joined = friends.some(f => f.id === friend.id)
@@ -45,7 +47,12 @@ export default function App() {
     const week = getWeek(next, now)
     const kept = friends.map(f => getStreak(week, f, now)).filter(s => s.state === 'kept')
     setYou(next)
+    setSnapping(true)
     setNotice(['Workout logged.', ...kept.map(s => `You and ${s.them.member.name} are now at ${s.weeks} weeks.`)].join(' '))
+  }
+  const share = (src: string) => {
+    setYou(y => ({ ...y, photo: { src, at: now.toISOString() } }))
+    setNotice('Photo added. Tap a friend to see it next to theirs.')
   }
   const addFriend = () => {
     setFriends(f => [...f, friend])
@@ -69,7 +76,7 @@ export default function App() {
         </div>
         <p className="dash-title">Dashboard</p>
       </div>
-      <Widget size="large" me={me} streaks={streaks} onInvite={() => invite.current?.showModal()} onOpen={setOpen} />
+      <Widget size="large" me={me} streaks={streaks} now={now} onSnap={() => setSnapping(true)} onInvite={() => invite.current?.showModal()} onOpen={setOpen} />
       <div className="tiles" aria-hidden="true">{(['Statistics', 'Exercises', 'Measures', 'Calendar'] as const).map(n => <span key={n}><Icon name={n} />{n}</span>)}</div>
       <div className="tabbar" aria-hidden="true">{(['Home', 'Workout', 'Profile'] as const).map(n => <span key={n} className={n === 'Profile' ? 'on' : ''}><Icon name={n} />{n}</span>)}</div>
     </section>
@@ -85,11 +92,13 @@ export default function App() {
       <h2 id="sizes-title">On your home screen</h2>
       <p className="muted">The medium and small sizes, as a mockup. Phone widgets would need an iPhone and Android app. Swipe up on the square one, or tap it, to roll through its faces.</p>
       <div className="phones">{(['ios', 'android'] as const).map(os => <Phone key={os} os={os} date={today}
-        medium={<Widget size="medium" me={me} streaks={streaks} />}
-        small={<Widget size="small" me={me} streaks={streaks} />} />)}</div>
+        medium={<Widget size="medium" me={me} streaks={streaks} now={now} />}
+        small={<Widget size="small" me={me} streaks={streaks} now={now} />} />)}</div>
     </section>
 
-    {opened && <Together key={open} streak={opened} onClose={() => setOpen(undefined)} />}
+    {opened && <Together key={open} streak={opened} now={now} onClose={() => setOpen(undefined)} />}
+
+    {snapping && <Snap workout="Upper B" sample={samplePhoto} onShare={share} onClose={() => setSnapping(false)} />}
 
     <dialog ref={invite} aria-labelledby="invite-title">
       <h2 id="invite-title">Invite a friend</h2>
