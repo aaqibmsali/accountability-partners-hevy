@@ -40,7 +40,7 @@ export const YOU = 'mateo.moves'
 
 export const demoGroup = (now: Date): Member[] => [
   { name: 'maya.sets', goal: 4, pastWeeks: 10, week: [['Push', 52, 40], ['Pull', 48, 42], ['Legs', 61, 60], ['Arms', 36, 18]] },
-  { name: 'arjun.trains', goal: 5, pastWeeks: 3, week: [['Upper A', 45, 50], ['Lower A', 50, 85], ['Upper B', 42, 48], ['Lower B', 40, 80]] },
+  { name: 'arjun.trains', goal: 5, pastWeeks: 3, week: [['Upper A', 45, 28], ['Lower A', 50, 45], ['Upper B', 42, 26], ['Lower B', 40, 30]] },
   { name: YOU, goal: 4, pastWeeks: 5, week: [['Upper A', 58, 45], ['Arms', 34, 16], ['Lower A', 62, 70], null] },
   { name: 'nora.lifts', goal: 3, pastWeeks: 8, week: [null, ['Full Body', 55, 38], null, ['Full Body', 58, 40]] },
   { name: 'leo.reps', goal: 5, pastWeeks: 1, week: [null, ['Leg day before work', 44, 65], null, null] },

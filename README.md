@@ -22,6 +22,7 @@ Add `?widget=small`, `?widget=medium` or `?widget=large` to the address to show 
 - **Streak:** weeks in a row that goal was hit. An unfinished week never breaks a streak, and it counts as soon as the goal is hit.
 - **Streak at risk:** the goal is only reachable by training every day left this week.
 - **Leaderboard:** ranked by days trained, volume or time, from Monday in each person's own time zone. Two workouts in one day count as one day. Ties go to whoever trained longer.
+- **Head to head:** three rounds (days, time, volume) this week or over the last 30 days. A level round goes to nobody.
 - **Volume:** weight × reps, without warm-up sets.
 
 ## Where things are
@@ -29,5 +30,6 @@ Add `?widget=small`, `?widget=medium` or `?widget=large` to the address to show 
 - `src/lib/scoring.ts`: standings and streaks, from workouts in the shape of Hevy's `GET /v1/workouts`
 - `src/lib/demo.ts`: the sample group
 - `src/Widget.tsx`: the widget in three sizes
+- `src/Compare.tsx` and `src/lib/compare.ts`: the head-to-head match between you and a friend
 - `src/SmallWidget.tsx`: the square widget and its rolling faces
 - `src/Phone.tsx`: mock iPhone and Android home screens for the preview

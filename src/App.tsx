@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { Compare } from './Compare.tsx'
 import { Phone } from './Phone.tsx'
 import { Widget, type Size } from './Widget.tsx'
 import { getStanding, type Member } from './lib/scoring.ts'
@@ -26,10 +27,11 @@ const embedded = SIZES.find(s => s === new URLSearchParams(location.search).get(
 export default function App() {
   const [group, setGroup] = useState<Member[]>(() => demoGroup(now))
   const [notice, setNotice] = useState('')
+  const [rival, setRival] = useState<string>()
   const invite = useRef<HTMLDialogElement>(null)
   const standings = useMemo(() => group.map(m => getStanding(m, now)), [group])
 
-  if (embedded) return <main className="embed"><Widget size={embedded} standings={standings} you={YOU} /></main>
+  if (embedded) return <main className="embed"><Widget size={embedded} standings={standings} you={YOU} now={now} /></main>
 
   const friend = demoFriend(now)
   const joined = group.some(m => m.id === friend.id)
@@ -64,7 +66,7 @@ export default function App() {
         </div>
         <p className="dash-title">Dashboard</p>
       </div>
-      <Widget size="large" standings={standings} you={YOU} onInvite={() => invite.current?.showModal()} />
+      <Widget size="large" standings={standings} you={YOU} now={now} onInvite={() => invite.current?.showModal()} onCompare={setRival} />
       <div className="tiles" aria-hidden="true">{(['Statistics', 'Exercises', 'Measures', 'Calendar'] as const).map(n => <span key={n}><Icon name={n} />{n}</span>)}</div>
       <div className="tabbar" aria-hidden="true">{(['Home', 'Workout', 'Profile'] as const).map(n => <span key={n} className={n === 'Profile' ? 'on' : ''}><Icon name={n} />{n}</span>)}</div>
     </section>
@@ -80,9 +82,11 @@ export default function App() {
       <h2 id="sizes-title">On your home screen</h2>
       <p className="muted">The medium and small sizes, as a mockup. Phone widgets would need an iPhone and Android app. Swipe up on the square one, or tap it, to roll through its faces.</p>
       <div className="phones">{(['ios', 'android'] as const).map(os => <Phone key={os} os={os} date={today}
-        medium={<Widget size="medium" standings={standings} you={YOU} />}
-        small={<Widget size="small" standings={standings} you={YOU} />} />)}</div>
+        medium={<Widget size="medium" standings={standings} you={YOU} now={now} />}
+        small={<Widget size="small" standings={standings} you={YOU} now={now} />} />)}</div>
     </section>
+
+    <Compare key={rival ?? 'none'} me={standings.find(s => s.member.id === YOU)!} them={standings.find(s => s.member.id === rival)} now={now} onClose={() => setRival(undefined)} />
 
     <dialog ref={invite} aria-labelledby="invite-title">
       <h2 id="invite-title">Invite a friend</h2>

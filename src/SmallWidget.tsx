@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import { StreakCount, Dots, plural } from './parts.tsx'
+import { Avatar, StreakCount, Dots, plural } from './parts.tsx'
+import { compare } from './lib/compare.ts'
 import { weekday, type Standing } from './lib/scoring.ts'
 
 const DAY = 86_400_000
@@ -14,6 +15,18 @@ function Position({ rows, place }: { rows: Standing[]; place: number }) {
   return <>
     <p className="rank"><strong>#{place}</strong><span>of {rows.length}</span></p>
     <p className="chase"><span className="muted">{story}</span>{rival && <b>{rival.member.name}</b>}</p>
+  </>
+}
+
+function Versus({ rows, place, now }: { rows: Standing[]; place: number; now: Date }) {
+  const mine = rows[place - 1]
+  const rival = rows[place === 1 ? 1 : place - 2]
+  const match = compare(mine.member, rival.member, 'week', now)
+  const lead = match.mine - match.theirs
+  return <>
+    <div className="duel"><Avatar s={mine} /><span className="vs" aria-hidden="true">VS</span><Avatar s={rival} /></div>
+    <p className="tally"><span className="sr">Rounds won: you </span>{match.mine}<span aria-hidden="true"> – </span><span className="sr">, them </span>{match.theirs}</p>
+    <p className="chase"><span className="muted">{lead > 0 ? "You're beating" : lead < 0 ? "You're chasing" : 'Level with'}</span><b>{rival.member.name}</b></p>
   </>
 }
 
@@ -36,7 +49,7 @@ function Month({ s }: { s: Standing }) {
 }
 
 /** Square widget with several faces. Swipe, scroll, drag, tap or use the arrow keys to roll to the next. */
-export function SmallWidget({ rows, place }: { rows: Standing[]; place: number }) {
+export function SmallWidget({ rows, place, now }: { rows: Standing[]; place: number; now: Date }) {
   const mine = rows[place - 1]
   const roller = useRef<HTMLDivElement>(null)
   const drag = useRef<{ y: number; top: number; moved: boolean } | null>(null)
@@ -49,6 +62,7 @@ export function SmallWidget({ rows, place }: { rows: Standing[]; place: number }
   const faces: ReactNode[] = [
     <><StreakCount s={mine} /><Dots s={mine} /><p className="foot">{mine.days} of {mine.member.goal} days</p></>,
     <Position rows={rows} place={place} />,
+    ...(rows.length > 1 ? [<Versus rows={rows} place={place} now={now} />] : []),
     <Month s={mine} />,
   ]
 
@@ -90,7 +104,7 @@ export function SmallWidget({ rows, place }: { rows: Standing[]; place: number }
     el.addEventListener('click', c => c.stopPropagation(), { capture: true, once: true })
   }
 
-  return <section className="widget small" aria-label="Your streak, position and month">
+  return <section className="widget small" aria-label="Your streak, position, match and month">
     <div ref={roller} className="faces" tabIndex={0} role="group" aria-label="Scroll for more"
       onScroll={onScroll} onClick={() => rollTo((face + 1) % faces.length)}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
