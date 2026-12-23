@@ -12,12 +12,12 @@ class Barbell extends StatelessWidget {
     super.key,
     required this.streak,
     required this.me,
-    this.partner,
+    required this.partner,
   });
 
   final int streak;
   final PersonWeek me;
-  final PersonWeek? partner;
+  final PersonWeek partner;
 
   @override
   Widget build(BuildContext context) {
@@ -41,10 +41,17 @@ class Barbell extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('$streak', style: display.copyWith(fontSize: 76)),
+                  Text(
+                    '$streak',
+                    style: const TextStyle(
+                      fontSize: 60,
+                      height: 1,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   Text(
                     streak == 1 ? 'week' : 'weeks',
-                    style: const TextStyle(fontSize: 15, height: 1),
+                    style: const TextStyle(fontSize: 16),
                   ),
                 ],
               ),
@@ -64,7 +71,7 @@ class _BarbellPainter extends CustomPainter {
   static const _tallest = 124.0;
 
   final PersonWeek me;
-  final PersonWeek? partner;
+  final PersonWeek partner;
   final double progress;
 
   @override
@@ -72,7 +79,7 @@ class _BarbellPainter extends CustomPainter {
     final y = size.height / 2;
     final side = (size.width - _middle) / 2;
     final plate = min(16.0, (side - 14) / 7 - _gap);
-    final bar = Paint()..color = steel;
+    final bar = Paint()..color = const Color(0xFF5A5F6B);
     for (final left in [0.0, size.width - side]) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -82,10 +89,8 @@ class _BarbellPainter extends CustomPainter {
         bar,
       );
     }
-    _plates(canvas, me, myColor, y, side, -1, plate);
-    if (partner case final partner?) {
-      _plates(canvas, partner, partnerColor, y, size.width - side, 1, plate);
-    }
+    _plates(canvas, me, blue, y, side, -1, plate);
+    _plates(canvas, partner, Colors.white, y, size.width - side, 1, plate);
   }
 
   void _plates(
@@ -98,7 +103,6 @@ class _BarbellPainter extends CustomPainter {
     double width,
   ) {
     for (var i = 0; i < (week.goal ?? 0); i++) {
-      final height = _tallest - i * 11;
       final near = inner + direction * i * (width + _gap);
       // Loaded plates slide in from the end of the bar.
       final loaded = i < week.trained;
@@ -107,7 +111,7 @@ class _BarbellPainter extends CustomPainter {
         Rect.fromCenter(
           center: Offset(near + direction * width / 2 + slide, y),
           width: width,
-          height: height,
+          height: _tallest - i * 11,
         ),
         const Radius.circular(3),
       );
@@ -115,7 +119,7 @@ class _BarbellPainter extends CustomPainter {
         canvas.drawRRect(rect, Paint()..color = color);
       } else {
         canvas
-          ..drawRRect(rect, Paint()..color = Colors.white)
+          ..drawRRect(rect, Paint()..color = navy)
           ..drawRRect(
             rect.deflate(0.75),
             Paint()
@@ -130,102 +134,4 @@ class _BarbellPainter extends CustomPainter {
   @override
   bool shouldRepaint(_BarbellPainter old) =>
       old.progress != progress || old.me != me || old.partner != partner;
-}
-
-/// One person's name, progress and trained days.
-class PersonDays extends StatelessWidget {
-  const PersonDays({
-    super.key,
-    required this.name,
-    required this.week,
-    required this.color,
-    this.alignEnd = false,
-  });
-
-  final String name;
-  final PersonWeek week;
-  final Color color;
-  final bool alignEnd;
-
-  @override
-  Widget build(BuildContext context) {
-    final goal = week.goal;
-    return Column(
-      crossAxisAlignment: alignEnd
-          ? CrossAxisAlignment.end
-          : CrossAxisAlignment.start,
-      children: [
-        Text(
-          name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-            color: color,
-          ),
-        ),
-        Text(
-          goal == null
-              ? 'No goal yet'
-              : '${week.trained} of $goal ${goal == 1 ? 'day' : 'days'}',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        const SizedBox(height: 8),
-        Semantics(
-          label: _spoken,
-          excludeSemantics: true,
-          child: MediaQuery.withNoTextScaling(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final (i, letter) in 'MTWTFSS'.characters.indexed)
-                    Container(
-                      width: 18,
-                      height: 24,
-                      margin: const EdgeInsets.symmetric(horizontal: 1),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: week.days[i] ? color : chalk,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                      child: Text(
-                        letter,
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1,
-                          fontWeight: FontWeight.w600,
-                          color: week.days[i] ? Colors.white : muted,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  String get _spoken {
-    const names = [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ];
-    final trained = [
-      for (final (i, day) in names.indexed)
-        if (week.days[i]) day,
-    ];
-    return trained.isEmpty
-        ? 'No training days yet'
-        : 'Trained ${trained.join(', ')}';
-  }
 }

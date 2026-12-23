@@ -167,7 +167,17 @@ class _StartState extends State<_Start> {
       return Scaffold(
         body: PageBody(
           children: [
-            const SizedBox(height: 48),
+            const Text('Spotters', style: pageTitle),
+            const SizedBox(height: 72),
+            const Text(
+              'How many days a week will you train?',
+              style: TextStyle(
+                fontSize: 28,
+                height: 1.2,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 24),
             GoalPicker(
               initial: 3,
               onSave: _saveFirstGoal,

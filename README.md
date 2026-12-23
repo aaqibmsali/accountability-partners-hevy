@@ -66,5 +66,5 @@ cd server && TEST_DATABASE_URL=postgresql://localhost/an_empty_database dart tes
 cd app && flutter test
 ```
 
-This is an independent project, not made or endorsed by Hevy. The Barlow fonts are
-under the [SIL Open Font License](app/assets/fonts/OFL.txt).
+This is an independent project, not made or endorsed by Hevy. The look follows
+Hevy's app, without its logo. The Figtree font is under the [SIL Open Font License](app/assets/fonts/OFL.txt).

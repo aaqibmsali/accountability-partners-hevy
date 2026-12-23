@@ -134,7 +134,7 @@ void main() {
         ],
       ),
     );
-    await tester.tap(find.text('sam'));
+    await tester.tap(find.text('4 week streak'));
     await tester.pumpAndSettle();
     expect(find.text('This is your first week together.'), findsOneWidget);
     await tester.tap(find.text('Stop training with sam'));

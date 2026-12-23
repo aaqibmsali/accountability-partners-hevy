@@ -17,28 +17,32 @@ class ConnectPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final from = inviteFrom;
     return Scaffold(
       body: PageBody(
         children: [
-          const SizedBox(height: 48),
+          const Text('Spotters', style: pageTitle),
+          const SizedBox(height: 72),
           Text(
             from == null
                 ? 'Keep a gym streak together'
                 : '$from wants to keep a gym streak with you',
-            style: display.copyWith(fontSize: 52),
+            style: const TextStyle(
+              fontSize: 34,
+              height: 1.15,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
           Text(
             'You each pick how many days a week you\'ll train. When you both '
             'hit your own goal, the streak goes up by a week. If one of you '
             'misses, it starts again.',
-            style: text.bodyLarge,
+            style: Theme.of(context).textTheme.bodyLarge,
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 28),
           if (problem case final problem?) ...[
-            Text(problem, style: const TextStyle(color: partnerColor)),
+            Text(problem, style: const TextStyle(color: danger)),
             const SizedBox(height: 16),
           ],
           FilledButton(
@@ -50,7 +54,7 @@ class ConnectPage extends StatelessWidget {
             'We only read when you trained, and never change anything in Hevy. '
             'Your partner sees your training days, not your exercises or '
             'weights.',
-            style: text.bodySmall,
+            style: label.copyWith(fontSize: 14, height: 1.4),
           ),
         ],
       ),

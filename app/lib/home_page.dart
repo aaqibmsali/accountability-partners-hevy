@@ -2,12 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
-import 'barbell.dart';
 import 'goal_picker.dart';
 import 'pair_view.dart';
 import 'theme.dart';
-
-enum _MenuItem { signOut, deleteAccount }
+import 'week_table.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({
@@ -51,66 +49,75 @@ class HomePage extends StatelessWidget {
     String? url;
     await _try(context, () async => url = await api.createInvite());
     if (url == null || !context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => _InviteDialog(url: url!),
+    await showSheet(
+      context,
+      title: 'Send this link to your partner',
+      builder: (context) => _InviteLink(url: url!),
     );
   }
 
-  Future<void> _editGoal(BuildContext context) => showDialog<void>(
-    context: context,
-    builder: (dialog) => Dialog(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: GoalPicker(
-            initial: home.nextGoal ?? home.thisWeek.goal ?? 3,
-            note: home.pairs.isEmpty
-                ? null
-                : 'Your new goal starts on Monday. This week stays as it is.',
-            onSave: (days) async {
-              if (await _try(dialog, () => api.setGoal(days))) {
-                if (dialog.mounted) Navigator.pop(dialog);
-                await onRefresh();
-              }
+  Future<void> _editGoal(BuildContext context) => showSheet(
+    context,
+    title: 'How many days a week will you train?',
+    builder: (sheet) => GoalPicker(
+      initial: home.nextGoal ?? home.thisWeek.goal ?? 3,
+      note: home.pairs.isEmpty
+          ? null
+          : 'Your new goal starts on Monday. This week stays as it is.',
+      onSave: (days) async {
+        if (await _try(context, () => api.setGoal(days))) {
+          if (sheet.mounted) Navigator.pop(sheet);
+          await onRefresh();
+        }
+      },
+    ),
+  );
+
+  Future<void> _menu(BuildContext context) => showSheet(
+    context,
+    title: home.username,
+    builder: (sheet) => Material(
+      color: surface,
+      borderRadius: BorderRadius.circular(8),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.logout),
+            title: const Text('Sign out'),
+            onTap: () async {
+              Navigator.pop(sheet);
+              if (await _try(context, api.signOut)) onSignedOut();
             },
           ),
-        ),
+          const Divider(height: 1, color: line),
+          ListTile(
+            leading: const Icon(Icons.delete_outline),
+            title: const Text('Delete account'),
+            iconColor: danger,
+            textColor: danger,
+            onTap: () async {
+              Navigator.pop(sheet);
+              await _deleteAccount(context);
+            },
+          ),
+        ],
       ),
     ),
   );
 
-  Future<void> _menu(BuildContext context, _MenuItem item) async {
-    if (item == _MenuItem.deleteAccount) {
-      final sure = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Delete your account?'),
-          content: const Text(
-            'Your goal, your streaks and everything we read from Hevy are '
-            'deleted. Your workouts in Hevy stay as they are.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Keep my account'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              style: TextButton.styleFrom(foregroundColor: partnerColor),
-              child: const Text('Delete account'),
-            ),
-          ],
-        ),
-      );
-      if (!(sure ?? false) || !context.mounted) return;
-    }
-    final done = await _try(context, switch (item) {
-      _MenuItem.signOut => api.signOut,
-      _MenuItem.deleteAccount => api.deleteAccount,
-    });
-    if (done) onSignedOut();
+  Future<void> _deleteAccount(BuildContext context) async {
+    final sure = await confirmDelete(
+      context,
+      title: 'Delete your account?',
+      text:
+          'Your goal, your streaks and everything we read from Hevy are '
+          'deleted. Your workouts in Hevy stay as they are.',
+      delete: 'Delete account',
+      keep: 'Keep my account',
+    );
+    if (!sure || !context.mounted) return;
+    if (await _try(context, api.deleteAccount)) onSignedOut();
   }
 
   void _openPair(BuildContext context, Pair pair) {
@@ -135,52 +142,45 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final goal = home.thisWeek.goal!;
     final next = home.nextGoal;
+    final monday = home.today.subtract(Duration(days: home.today.weekday - 1));
     return Scaffold(
       body: PageBody(
         onRefresh: onRefresh,
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text('Spotters', style: display.copyWith(fontSize: 32)),
-              ),
+              const Expanded(child: Text('Spotters', style: pageTitle)),
               IconButton(
                 onPressed: onRefresh,
                 tooltip: 'Check for new workouts',
                 icon: const Icon(Icons.refresh),
               ),
-              PopupMenuButton<_MenuItem>(
+              IconButton(
+                onPressed: () => _menu(context),
                 tooltip: 'Account',
-                icon: const Icon(Icons.more_vert),
-                onSelected: (item) => _menu(context, item),
-                itemBuilder: (context) => const [
-                  PopupMenuItem(
-                    value: _MenuItem.signOut,
-                    child: Text('Sign out'),
-                  ),
-                  PopupMenuItem(
-                    value: _MenuItem.deleteAccount,
-                    child: Text('Delete account'),
-                  ),
-                ],
+                icon: const Icon(Icons.settings_outlined),
               ),
             ],
           ),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Your goal is $goal ${goal == 1 ? 'day' : 'days'} a week'
-                  '${next != null && next != goal ? ', then $next from Monday' : ''}.',
+          const SizedBox(height: 12),
+          Panel(
+            onTap: () => _editGoal(context),
+            child: Row(
+              children: [
+                const Text('Your goal'),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    '$goal ${goal == 1 ? 'day' : 'days'} a week'
+                    '${next != null && next != goal ? ', $next from Monday' : ''}',
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(color: muted),
+                  ),
                 ),
-              ),
-              TextButton(
-                onPressed: () => _editGoal(context),
-                child: const Text('Change goal'),
-              ),
-            ],
+                const Icon(Icons.chevron_right, color: muted),
+              ],
+            ),
           ),
-          const SizedBox(height: 8),
           if (home.needsReconnect)
             _Notice(
               text:
@@ -202,36 +202,54 @@ class HomePage extends StatelessWidget {
               onPressed: onAcceptInvite,
               onDismiss: onDismissInvite,
             ),
-          for (final pair in home.pairs)
-            Panel(
-              onTap: () => _openPair(context, pair),
-              child: PairSummary(pair: pair, today: home.today),
-            ),
-          if (home.pairs.isEmpty)
-            Panel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Barbell(streak: 0, me: home.thisWeek),
-                  const SizedBox(height: 16),
-                  PersonDays(name: 'You', week: home.thisWeek, color: myColor),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'The other side is empty. Send someone a link, and your '
-                    'streak starts this week.',
-                  ),
-                ],
+          const SizedBox(height: 4),
+          if (home.pairs.isEmpty) ...[
+            const Text('This week', style: sectionTitle),
+            const SizedBox(height: 12),
+            Material(
+              color: surface,
+              borderRadius: BorderRadius.circular(8),
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: WeekTable(
+                  monday: monday,
+                  today: home.today,
+                  rows: [('You', home.thisWeek)],
+                ),
               ),
             ),
-          const SizedBox(height: 8),
-          FilledButton(
-            onPressed: () => _invite(context),
-            child: Text(
-              home.pairs.isEmpty
-                  ? 'Invite a partner'
-                  : 'Invite another partner',
+            const SizedBox(height: 20),
+            const Text(
+              'Send someone a link to train together. Your streak starts this '
+              'week.',
             ),
-          ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => _invite(context),
+              child: const Text('Invite a partner'),
+            ),
+          ] else ...[
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text('Partners', style: sectionTitle),
+                TextButton.icon(
+                  onPressed: () => _invite(context),
+                  icon: const Icon(Icons.add, size: 20),
+                  label: const Text('Invite a partner'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            for (final pair in home.pairs)
+              PairCard(
+                pair: pair,
+                today: home.today,
+                onTap: () => _openPair(context, pair),
+              ),
+          ],
         ],
       ),
     );
@@ -259,30 +277,27 @@ class _Notice extends StatelessWidget {
         Text(text),
         if (action case final action?) ...[
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            children: [
-              FilledButton(onPressed: onPressed, child: Text(action)),
-              if (onDismiss != null)
-                TextButton(onPressed: onDismiss, child: const Text('Not now')),
-            ],
-          ),
+          FilledButton(onPressed: onPressed, child: Text(action)),
+          if (onDismiss != null) ...[
+            const SizedBox(height: 10),
+            GreyButton(text: 'Not now', onPressed: onDismiss),
+          ],
         ],
       ],
     ),
   );
 }
 
-class _InviteDialog extends StatefulWidget {
-  const _InviteDialog({required this.url});
+class _InviteLink extends StatefulWidget {
+  const _InviteLink({required this.url});
 
   final String url;
 
   @override
-  State<_InviteDialog> createState() => _InviteDialogState();
+  State<_InviteLink> createState() => _InviteLinkState();
 }
 
-class _InviteDialogState extends State<_InviteDialog> {
+class _InviteLinkState extends State<_InviteLink> {
   bool _copied = false;
 
   Future<void> _copy() async {
@@ -291,28 +306,31 @@ class _InviteDialogState extends State<_InviteDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Send this link to your partner'),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SelectableText(widget.url),
-        const SizedBox(height: 12),
-        Text(
-          'It works for one person and expires in 7 days.',
-          style: Theme.of(context).textTheme.bodySmall,
+  Widget build(BuildContext context) => Column(
+    children: [
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          border: Border.all(color: line),
+          borderRadius: BorderRadius.circular(8),
         ),
-      ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Close'),
+        child: SelectableText(widget.url),
       ),
+      const SizedBox(height: 12),
+      Text(
+        'It works for one person and expires in 7 days.',
+        style: label.copyWith(fontSize: 14),
+      ),
+      const SizedBox(height: 20),
       FilledButton(
         onPressed: _copy,
         child: Text(_copied ? 'Copied' : 'Copy link'),
+      ),
+      const SizedBox(height: 4),
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Close'),
       ),
     ],
   );

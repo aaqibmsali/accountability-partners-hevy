@@ -3,43 +3,112 @@ import 'package:material_ui/material_ui.dart';
 import 'api.dart';
 import 'barbell.dart';
 import 'theme.dart';
+import 'week_table.dart';
 
-/// This week with one partner.
-class PairSummary extends StatelessWidget {
-  const PairSummary({super.key, required this.pair, required this.today});
+/// This week with one partner, as a card that opens [PairPage].
+class PairCard extends StatelessWidget {
+  const PairCard({
+    super.key,
+    required this.pair,
+    required this.today,
+    required this.onTap,
+  });
 
   final Pair pair;
   final DateTime today;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final week = pair.thisWeek;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Barbell(streak: pair.streak, me: week.me, partner: week.partner),
-        const SizedBox(height: 16),
-        Row(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Material(
+      color: surface,
+      borderRadius: BorderRadius.circular(8),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: PersonDays(name: 'You', week: week.me, color: myColor),
-            ),
-            Expanded(
-              child: PersonDays(
-                name: pair.partner,
-                week: week.partner,
-                color: partnerColor,
-                alignEnd: true,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+              child: Row(
+                children: [
+                  _Avatar(name: pair.partner),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          pair.partner,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: sectionTitle,
+                        ),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.local_fire_department,
+                              size: 18,
+                              color: flame,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(child: Text('${pair.streak} week streak')),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right, color: muted),
+                ],
               ),
+            ),
+            WeekTable(
+              monday: pair.thisWeek.monday,
+              today: today,
+              rows: [
+                ('You', pair.thisWeek.me),
+                (pair.partner, pair.thisWeek.partner),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+              child: Text(weekMessage(pair, today)),
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        Text(weekMessage(pair, today)),
-      ],
-    );
-  }
+      ),
+    ),
+  );
+}
+
+/// The first letter of a name, like Hevy shows for people with no photo.
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.name});
+
+  static const _colors = [
+    Color(0xFFEF6C00),
+    Color(0xFF00897B),
+    Color(0xFF7B4DDB),
+    Color(0xFFC2185B),
+  ];
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: CircleAvatar(
+      radius: 18,
+      backgroundColor:
+          _colors[name.codeUnits.fold(0, (sum, unit) => sum + unit) %
+              _colors.length],
+      child: Text(
+        name.characters.first,
+        style: const TextStyle(fontSize: 18, color: Colors.white),
+      ),
+    ),
+  );
 }
 
 /// One or two sentences on what has to happen next.
@@ -90,132 +159,209 @@ class PairPage extends StatelessWidget {
   final Future<void> Function() onEnd;
 
   Future<void> _confirmEnd(BuildContext context) async {
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Stop training with ${pair.partner}?'),
-        content: const Text(
-          'The streak and its history are deleted for both of you.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep the streak'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: partnerColor),
-            child: const Text('Stop and delete'),
-          ),
-        ],
-      ),
+    final sure = await confirmDelete(
+      context,
+      title: 'Stop training with ${pair.partner}?',
+      text: 'The streak and its history are deleted for both of you.',
+      delete: 'Stop and delete',
+      keep: 'Keep the streak',
     );
-    if (sure ?? false) await onEnd();
+    if (sure) await onEnd();
   }
 
   @override
   Widget build(BuildContext context) {
     final past = pair.pastWeeks.toList();
+    final week = pair.thisWeek;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: chalk,
-        title: Text(
-          'You and ${pair.partner}',
-          style: display.copyWith(fontSize: 28),
-        ),
-      ),
+      appBar: AppBar(title: Text('You and ${pair.partner}')),
       body: PageBody(
         children: [
-          Panel(
-            child: PairSummary(pair: pair, today: today),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: navy,
+              border: Border.all(color: const Color(0xFF16213A)),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              children: [
+                Barbell(
+                  streak: pair.streak,
+                  me: week.me,
+                  partner: week.partner,
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _Side(name: 'You', week: week.me),
+                    ),
+                    Expanded(
+                      child: _Side(
+                        name: pair.partner,
+                        week: week.partner,
+                        end: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
-          Text('Earlier weeks', style: display.copyWith(fontSize: 26)),
-          const SizedBox(height: 4),
+          Text(weekMessage(pair, today)),
+          const SizedBox(height: 28),
+          Row(
+            children: [
+              const Expanded(child: Text('Earlier weeks', style: sectionTitle)),
+              if (past.isNotEmpty)
+                Text(
+                  'Best: ${pair.best} ${pair.best == 1 ? 'week' : 'weeks'}',
+                  style: label.copyWith(fontSize: 15),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
           if (past.isEmpty)
-            const Text('This is your first week together.')
+            const Text(
+              'This is your first week together.',
+              style: TextStyle(color: muted),
+            )
           else ...[
-            Text(
-              'Best streak: ${pair.best} ${pair.best == 1 ? 'week' : 'weeks'}',
+            _HistoryRow(
+              cells: ['WEEK OF', 'YOU', pair.partner.toUpperCase()],
+              style: label,
             ),
-            const SizedBox(height: 12),
-            for (final week in past) _PastWeek(week: week, name: pair.partner),
+            for (final (i, week) in past.indexed)
+              _HistoryRow(
+                cells: [
+                  _shortDate(week.monday),
+                  _count(week.me),
+                  _count(week.partner),
+                ],
+                status: week.status,
+                shaded: i.isEven,
+              ),
           ],
-          const SizedBox(height: 32),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () => _confirmEnd(context),
-              style: TextButton.styleFrom(foregroundColor: partnerColor),
-              child: Text('Stop training with ${pair.partner}'),
-            ),
+          const SizedBox(height: 28),
+          TextButton(
+            onPressed: () => _confirmEnd(context),
+            style: TextButton.styleFrom(foregroundColor: danger),
+            child: Text('Stop training with ${pair.partner}'),
           ),
         ],
       ),
     );
+  }
+
+  String _count(PersonWeek person) =>
+      '${person.trained} of ${person.goal ?? 0}';
+
+  String _shortDate(DateTime day) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${months[day.month - 1]} ${day.day}';
   }
 }
 
-class _PastWeek extends StatelessWidget {
-  const _PastWeek({required this.week, required this.name});
+/// A label with its value below, as Hevy shows workout stats.
+class _Side extends StatelessWidget {
+  const _Side({required this.name, required this.week, this.end = false});
 
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
-  final PairWeek week;
   final String name;
+  final PersonWeek week;
+  final bool end;
 
   @override
-  Widget build(BuildContext context) {
-    String count(PersonWeek person) =>
-        '${person.trained} of ${person.goal ?? 0}';
-    final (label, icon) = switch (week.status) {
-      WeekStatus.won => ('Counted', Icons.check),
-      WeekStatus.missed => ('Missed', Icons.close),
-      WeekStatus.open => ('Still open', Icons.schedule),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: steel, width: 0.5)),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: end ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+    children: [
+      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      Text(
+        week.goal == null
+            ? 'No goal yet'
+            : '${week.trained} of ${week.goal} '
+                  '${week.goal == 1 ? 'day' : 'days'}',
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: end ? Colors.white : blue,
+        ),
       ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 64,
-            child: Text(
-              '${week.monday.day} ${_months[week.monday.month - 1]}',
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
+    ],
+  );
+}
+
+class _HistoryRow extends StatelessWidget {
+  const _HistoryRow({
+    required this.cells,
+    this.style,
+    this.status,
+    this.shaded = false,
+  });
+
+  final List<String> cells;
+  final TextStyle? style;
+  final WeekStatus? status;
+  final bool shaded;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    color: status == WeekStatus.won
+        ? doneRow
+        : shaded
+        ? surface
+        : null,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+    child: Row(
+      children: [
+        for (final cell in cells)
           Expanded(
             child: Text(
-              'You ${count(week.me)}, $name ${count(week.partner)}',
-              style: Theme.of(context).textTheme.bodySmall,
+              cell,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style,
             ),
           ),
-          const SizedBox(width: 8),
-          Icon(
-            icon,
-            size: 18,
-            color: week.status == WeekStatus.missed ? partnerColor : ink,
-          ),
-          const SizedBox(width: 4),
-          Text(label),
-        ],
-      ),
-    );
-  }
+        SizedBox(
+          width: 24,
+          child: switch (status) {
+            WeekStatus.won => const Icon(
+              Icons.check,
+              size: 20,
+              color: doneCheck,
+              semanticLabel: 'Counted',
+            ),
+            WeekStatus.missed => const Icon(
+              Icons.close,
+              size: 20,
+              color: danger,
+              semanticLabel: 'Missed',
+            ),
+            WeekStatus.open => const Icon(
+              Icons.schedule,
+              size: 20,
+              color: muted,
+              semanticLabel: 'Still open',
+            ),
+            null => null,
+          },
+        ),
+      ],
+    ),
+  );
 }

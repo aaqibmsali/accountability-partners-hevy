@@ -1,63 +1,92 @@
 import 'package:material_ui/material_ui.dart';
 
-const chalk = Color(0xFFEDEFF1);
-const ink = Color(0xFF14171A);
-const muted = Color(0xFF565E66);
-const steel = Color(0xFFB4BBC2);
+// The colours of Hevy's dark theme.
+const background = Color(0xFF000000);
+const surface = Color(0xFF1C1C1E);
+const raised = Color(0xFF2C2C2E);
+const line = Color(0xFF2C2C2E);
+const blue = Color(0xFF008BFF);
+const muted = Color(0xFF98989F);
+const danger = Color(0xFFFF453A);
+const flame = Color(0xFFFF6B2C);
 
-/// Plate colours: yours are blue, your partner's are red.
-const myColor = Color(0xFF1E56C5);
-const partnerColor = Color(0xFFCF3030);
+/// Hevy marks a finished set with a green row. We mark a finished goal.
+const doneRow = Color(0xFF17330F);
+const doneCheck = Color(0xFF4CAF1E);
 
-const display = TextStyle(
-  fontFamily: 'Barlow Condensed',
-  fontWeight: FontWeight.w700,
-  color: ink,
-  height: 1,
+/// The background of Hevy's share cards.
+const navy = Color(0xFF020A1C);
+
+const _radius = BorderRadius.all(Radius.circular(8));
+
+const pageTitle = TextStyle(fontSize: 22, fontWeight: FontWeight.w600);
+const sectionTitle = TextStyle(fontSize: 17, fontWeight: FontWeight.w600);
+const label = TextStyle(fontSize: 13, color: muted);
+
+const _buttonText = TextStyle(
+  fontFamily: 'Figtree',
+  fontSize: 16,
+  fontWeight: FontWeight.w500,
 );
 
 final appTheme = ThemeData(
-  fontFamily: 'Barlow',
-  scaffoldBackgroundColor: chalk,
-  colorScheme: const ColorScheme.light(
-    primary: ink,
+  brightness: Brightness.dark,
+  fontFamily: 'Figtree',
+  scaffoldBackgroundColor: background,
+  colorScheme: const ColorScheme.dark(
+    primary: blue,
     onPrimary: Colors.white,
-    secondary: myColor,
-    error: partnerColor,
-    surface: Colors.white,
-    onSurface: ink,
+    secondary: blue,
+    onSecondary: Colors.white,
+    error: danger,
+    surface: surface,
+    onSurface: Colors.white,
     onSurfaceVariant: muted,
   ),
   textTheme: const TextTheme(
-    bodyLarge: TextStyle(fontSize: 18, height: 1.4),
+    bodyLarge: TextStyle(fontSize: 17, height: 1.45),
     bodyMedium: TextStyle(fontSize: 16, height: 1.4),
-    bodySmall: TextStyle(fontSize: 14, height: 1.35, color: muted),
-  ).apply(fontFamily: 'Barlow', bodyColor: ink),
+  ).apply(fontFamily: 'Figtree', bodyColor: Colors.white),
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
-      minimumSize: const Size(48, 52),
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-      textStyle: const TextStyle(
-        fontFamily: 'Barlow',
-        fontSize: 17,
-        fontWeight: FontWeight.w600,
-      ),
+      minimumSize: const Size.fromHeight(46),
+      shape: const RoundedRectangleBorder(borderRadius: _radius),
+      textStyle: _buttonText,
     ),
   ),
   textButtonTheme: TextButtonThemeData(
     style: TextButton.styleFrom(
-      minimumSize: const Size(48, 48),
-      textStyle: const TextStyle(
-        fontFamily: 'Barlow',
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-      ),
+      minimumSize: const Size(48, 46),
+      textStyle: _buttonText,
     ),
   ),
-  dialogTheme: DialogThemeData(
-    backgroundColor: Colors.white,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+  appBarTheme: const AppBarTheme(
+    backgroundColor: surface,
+    surfaceTintColor: Colors.transparent,
+    centerTitle: true,
+    titleTextStyle: TextStyle(
+      color: Colors.white,
+      fontFamily: 'Figtree',
+      fontSize: 17,
+      fontWeight: FontWeight.w500,
+    ),
+  ),
+  bottomSheetTheme: const BottomSheetThemeData(
+    backgroundColor: Color(0xFF151517),
+    showDragHandle: true,
+    dragHandleColor: Color(0xFF8E8E93),
+    constraints: BoxConstraints(maxWidth: 520),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+  ),
+  snackBarTheme: const SnackBarThemeData(
+    backgroundColor: raised,
+    contentTextStyle: TextStyle(
+      fontFamily: 'Figtree',
+      fontSize: 15,
+      color: Colors.white,
+    ),
   ),
 );
 
@@ -100,16 +129,106 @@ class Panel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(8),
+      color: surface,
+      borderRadius: _radius,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: Padding(padding: const EdgeInsets.all(20), child: child),
+        child: Padding(padding: const EdgeInsets.all(14), child: child),
       ),
     ),
   );
 }
+
+/// The grey button that sits below or beside a blue one.
+class GreyButton extends StatelessWidget {
+  const GreyButton({
+    super.key,
+    required this.text,
+    required this.onPressed,
+    this.color = Colors.white,
+  });
+
+  final String text;
+  final VoidCallback? onPressed;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    onPressed: onPressed,
+    style: FilledButton.styleFrom(
+      backgroundColor: raised,
+      foregroundColor: color,
+    ),
+    child: Text(text),
+  );
+}
+
+/// Asks before something is deleted. Hevy stacks the choices in its dialogs.
+Future<bool> confirmDelete(
+  BuildContext context, {
+  required String title,
+  required String text,
+  required String delete,
+  required String keep,
+}) async {
+  final sure = await showDialog<bool>(
+    context: context,
+    builder: (context) => Dialog(
+      backgroundColor: surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+      ),
+      constraints: const BoxConstraints(maxWidth: 340),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(title, textAlign: TextAlign.center, style: sectionTitle),
+            const SizedBox(height: 8),
+            Text(text, textAlign: TextAlign.center),
+            const SizedBox(height: 20),
+            GreyButton(
+              text: delete,
+              color: danger,
+              onPressed: () => Navigator.pop(context, true),
+            ),
+            const SizedBox(height: 10),
+            GreyButton(
+              text: keep,
+              onPressed: () => Navigator.pop(context, false),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  return sure ?? false;
+}
+
+/// A sheet from the bottom of the screen, with a centred title.
+Future<void> showSheet(
+  BuildContext context, {
+  required String title,
+  required WidgetBuilder builder,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  builder: (context) => SafeArea(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(title, textAlign: TextAlign.center, style: sectionTitle),
+          const SizedBox(height: 20),
+          Builder(builder: builder),
+        ],
+      ),
+    ),
+  ),
+);
 
 void showMessage(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
