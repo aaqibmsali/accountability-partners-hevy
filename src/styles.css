@@ -219,6 +219,8 @@ a { color: #3da5ff; }
 .top > .avatar { width: 72px; height: 72px; }
 .top h1 { overflow-wrap: anywhere; }
 .danger { color: #ff6b61; }
+.leave { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.leave p { grid-column: 1 / -1; text-align: center; text-wrap: balance; }
 .none-yet { padding: 4px 14px 20px; }
 .shares { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; color: var(--muted); }
 .shares b, .check b { color: var(--text); font-weight: 600; }

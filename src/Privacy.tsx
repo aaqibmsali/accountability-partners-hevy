@@ -18,7 +18,7 @@ export function Privacy() {
     <p>The app and its database run on Cloudflare.</p>
     <h2>How to stop</h2>
     <ul>
-      <li>End one partnership: open that friend and choose End partnership.</li>
+      <li>Stop sharing with one friend: open them and choose Remove partner.</li>
       <li>Delete everything: open Settings and choose Delete my data. It's removed straight away.</li>
       <li>Disconnect in Hevy, under Apps and AI plugins. We delete your workouts and picture the next time we check, and the rest a week later in case you reconnect.</li>
     </ul>

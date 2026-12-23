@@ -44,7 +44,12 @@ export function Together({ streak, now, onClose, onNudge, onLeave }: {
       <ul className="lines">{line(me, 'You')}{line(them, name)}</ul>
       {them.needed > 0 && state !== 'ended' && <button type="button" className="primary" onClick={() => attempt(() => onNudge(name))}>Nudge {name}</button>}
       <p className="notice" role="status">{notice}</p>
-      {onLeave && <button type="button" className="link danger" onClick={() => leaving ? attempt(onLeave) : setLeaving(true)}>{leaving ? 'End it and lose this streak' : 'End partnership'}</button>}
+      {onLeave && !leaving && <button type="button" className="link danger" onClick={() => setLeaving(true)}>Remove partner</button>}
+      {onLeave && leaving && <div className="leave" role="group" aria-label="Remove partner">
+        <p>Remove {name}? Your streak together ends, and you stop seeing each other's workouts.</p>
+        <button type="button" className="secondary" autoFocus onClick={() => setLeaving(false)}>Keep</button>
+        <button type="button" className="secondary danger" onClick={() => attempt(onLeave)}>Remove</button>
+      </div>}
     </div>
   </dialog>
 }
