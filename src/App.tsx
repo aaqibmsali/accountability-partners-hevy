@@ -3,6 +3,18 @@ import { Widget, type Size } from './Widget.tsx'
 import { getStanding, type Member } from './lib/scoring.ts'
 import { YOU, demoFriend, demoGroup, demoNow, makeWorkout } from './lib/demo.ts'
 
+// Outline icons for the mock profile screen around the widget.
+const ICONS = {
+  Statistics: 'M4 4v16h16M8 14l3-3 3 2 5-6M15 7h4v4',
+  Exercises: 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12',
+  Measures: 'M12 5a1.5 1.5 0 1 0 0-.01M5 9h14M10 9v12M14 9v12M10 15h4',
+  Calendar: 'M4 6h16v14H4zM8 3v5M16 3v5M4 11h16',
+  Home: 'M4 11l8-7 8 7M6 10v10h4v-6h4v6h4V10',
+  Workout: 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12',
+  Profile: 'M5 21a7 7 0 0 1 14 0M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z',
+}
+const Icon = ({ name }: { name: keyof typeof ICONS }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>
+
 const now = demoNow()
 const SIZES: Size[] = ['large', 'medium', 'small']
 
@@ -38,10 +50,22 @@ export default function App() {
   return <main className="page">
     <header className="top">
       <h1>Accountability Partners</h1>
-      <p className="muted">Streaks and a weekly leaderboard for the friends you train with, from your Hevy workouts.</p>
+      <p className="muted">Streaks and a weekly leaderboard for the friends you train with, from your Hevy workouts. Shown here on a sample profile, as a concept.</p>
     </header>
 
-    <Widget size="large" standings={standings} you={YOU} onInvite={() => invite.current?.showModal()} />
+    <section className="screen" aria-label="The widget on a Hevy profile">
+      <div className="profile" aria-hidden="true">
+        <p className="handle">{YOU}</p>
+        <div className="person">
+          <img src={standings.find(s => s.member.id === YOU)!.member.avatar} alt="" width={96} height={96} />
+          <dl><div><dt>Workouts</dt><dd>{logged ? 88 : 87}</dd></div><div><dt>Followers</dt><dd>34</dd></div><div><dt>Following</dt><dd>21</dd></div></dl>
+        </div>
+        <p className="dash-title">Dashboard</p>
+      </div>
+      <Widget size="large" standings={standings} you={YOU} onInvite={() => invite.current?.showModal()} />
+      <div className="tiles" aria-hidden="true">{(['Statistics', 'Exercises', 'Measures', 'Calendar'] as const).map(n => <span key={n}><Icon name={n} />{n}</span>)}</div>
+      <div className="tabbar" aria-hidden="true">{(['Home', 'Workout', 'Profile'] as const).map(n => <span key={n} className={n === 'Profile' ? 'on' : ''}><Icon name={n} />{n}</span>)}</div>
+    </section>
 
     <section className="try" aria-labelledby="try-title">
       <h2 id="try-title">Try it with sample data</h2>

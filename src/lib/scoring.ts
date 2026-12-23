@@ -30,6 +30,8 @@ export type Status = 'hit' | 'on-track' | 'at-risk' | 'missed'
 
 export type Standing = {
   member: Member
+  /** This week's Monday, as a day number. */
+  monday: number
   /** Monday to Sunday. */
   trained: boolean[]
   days: number
@@ -97,7 +99,7 @@ export function getStanding(member: Member, now: Date): Standing {
   const daysLeft = 7 - today - (thisWeek.has(today) ? 1 : 0)
   const status: Status = needed <= 0 ? 'hit' : needed > daysLeft ? 'missed' : needed === daysLeft ? 'at-risk' : 'on-track'
 
-  return { member, trained: Array.from({ length: 7 }, (_, i) => thisWeek.has(i)), days, volume, minutes, streak, status, today }
+  return { member, monday, trained: Array.from({ length: 7 }, (_, i) => thisWeek.has(i)), days, volume, minutes, streak, status, today }
 }
 
 /** Best first. Level on the chosen metric? More time trained wins, then name. */

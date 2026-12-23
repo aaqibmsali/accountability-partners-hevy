@@ -3,7 +3,7 @@ import { rank, type Metric, type Standing } from './lib/scoring.ts'
 
 export type Size = 'small' | 'medium' | 'large'
 
-const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const METRICS: [Metric, string][] = [['days', 'Days'], ['volume', 'Volume'], ['time', 'Time']]
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -24,7 +24,7 @@ function outlook(s: Standing) {
   const needed = s.member.goal - s.days
   switch (s.status) {
     case 'hit': return 'Goal hit this week'
-    case 'on-track': return `${plural(needed, 'more day')} to hit your goal`
+    case 'on-track': return `${plural(needed, 'more day')} to go`
     case 'at-risk': return needed === 1 ? 'Train today to hit your goal' : 'Train every day left to hit your goal'
     case 'missed': return 'Goal out of reach this week'
   }
@@ -40,9 +40,27 @@ function Avatar({ s }: { s: Standing }) {
   </span>
 }
 
-function Week({ s, labels = false }: { s: Standing; labels?: boolean }) {
-  return <span className={labels ? 'week week-labels' : 'week'} aria-hidden="true">
-    {s.trained.map((done, i) => <span key={i} className={`day${done ? ' done' : ''}${i === s.today ? ' today' : ''}`}>{labels && DAYS[i]}</span>)}
+/** The week as in Hevy's calendar: dates, with trained days filled in. */
+function Calendar({ s }: { s: Standing }) {
+  return <div className="calendar" aria-hidden="true">
+    {s.trained.map((done, i) => <span key={i} className={`date${done ? ' done' : ''}${i === s.today ? ' today' : ''}`}>
+      <small>{DAYS[i]}</small><b>{new Date((s.monday + i) * 86_400_000).getUTCDate()}</b>
+    </span>)}
+  </div>
+}
+
+function Dots({ s }: { s: Standing }) {
+  return <span className="dots" aria-hidden="true">
+    {s.trained.map((done, i) => <span key={i} className={`dot${done ? ' done' : ''}${i === s.today ? ' today' : ''}`} />)}
+  </span>
+}
+
+/** Hevy's completed-set tick, for a completed week. */
+function Tick({ s }: { s: Standing }) {
+  const hit = s.status === 'hit'
+  return <span className={hit ? 'tick hit' : 'tick'}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+    <span className="sr">{hit ? 'Goal hit' : 'Goal not hit yet'}</span>
   </span>
 }
 
@@ -71,7 +89,7 @@ function Leaderboard({ rows, metric, you, compact = false }: { rows: Standing[];
   const places = rows.map((s, i) => ({ s, place: i + 1 }))
   const shown = !compact ? places : mine < 3 ? places.slice(0, 3) : [places[0], ...places.slice(mine - 1, mine + 1)]
   return <ol ref={list} className={compact ? 'board board-compact' : 'board'}>
-    {shown.map(({ s, place }) => <li key={s.member.id} data-id={s.member.id} value={place} className={s.member.id === you ? 'you' : ''}>
+    {shown.map(({ s, place }) => <li key={s.member.id} data-id={s.member.id} value={place} className={`${s.member.id === you ? 'you' : ''}${s.status === 'hit' ? ' complete' : ''}`}>
       <span className="place">{place}</span>
       <Avatar s={s} />
       <span className="who">
@@ -80,8 +98,8 @@ function Leaderboard({ rows, metric, you, compact = false }: { rows: Standing[];
           {s.status === 'at-risk' ? 'Streak at risk' : s.streak ? `${s.streak} week streak` : 'No streak yet'}
         </span>}
       </span>
-      {!compact && <Week s={s} />}
-      <span className={`score${s.status === 'hit' && metric === 'days' ? ' hit' : ''}`}>{score(s, metric)}</span>
+      <span className="score">{score(s, metric)}</span>
+      {!compact && <Tick s={s} />}
     </li>)}
   </ol>
 }
@@ -99,14 +117,14 @@ export function Widget({ size, standings, you, onInvite }: { size: Size; standin
 
   if (size === 'small') return <section className="widget small" aria-label="Your streak">
     <StreakCount s={mine} />
-    <Week s={mine} />
+    <Dots s={mine} />
     <p className="foot"><span>{score(mine, 'days')} days</span><span>#{place} of {rows.length}</span></p>
   </section>
 
   if (size === 'medium') return <section className="widget medium" aria-label="Your streak and the leaderboard">
     <div className="mine">
       <StreakCount s={mine} />
-      <Week s={mine} />
+      <Dots s={mine} />
       <p className="muted">{outlook(mine)}</p>
     </div>
     <Leaderboard rows={rows} metric="days" you={you} compact />
@@ -120,14 +138,12 @@ export function Widget({ size, standings, you, onInvite }: { size: Size; standin
     </header>
     <div className="mine">
       <div className="mine-top"><StreakCount s={mine} /><p className="muted">{outlook(mine)}</p></div>
-      <Week s={mine} labels />
+      <Calendar s={mine} />
       <p className="sr">You trained {plural(mine.days, 'day')} this week. Your goal is {mine.member.goal}.</p>
     </div>
-    <div className="board-head">
-      <h3>This week <span className="muted">{daysLeft ? `${plural(daysLeft, 'day')} left` : 'Last day'}</span></h3>
-      <div className="tabs" role="group" aria-label="Rank by">
-        {METRICS.map(([key, label]) => <button key={key} type="button" aria-pressed={metric === key} onClick={() => setMetric(key)}>{label}</button>)}
-      </div>
+    <h3>This week <span className="muted">{daysLeft ? `${plural(daysLeft, 'day')} left` : 'Last day'}</span></h3>
+    <div className="pills" role="group" aria-label="Rank by">
+      {METRICS.map(([key, label]) => <button key={key} type="button" aria-pressed={metric === key} onClick={() => setMetric(key)}><span>{label}</span></button>)}
     </div>
     <Leaderboard rows={rows} metric={metric} you={you} />
   </section>
