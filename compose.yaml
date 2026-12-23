@@ -1,0 +1,36 @@
+# Try the whole app with made-up people: docker compose up --build
+#   http://localhost:8080  the app
+#   http://localhost:9090  the stand-in for Hevy, where you can log workouts
+services:
+  app:
+    build: .
+    image: spotters
+    ports: ["8080:8080", "9090:9090"]
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      APP_URL: http://localhost:8080
+      DATABASE_URL: postgresql://postgres:local@db/postgres?sslmode=disable
+      HEVY_CLIENT_ID: fake-client
+      HEVY_CLIENT_SECRET: fake-secret
+      HEVY_AUTH_BASE: http://localhost:9090
+      HEVY_API_BASE: http://localhost:9090
+      # Only for this local setup. Real ones come from: openssl rand -base64 32
+      TOKEN_KEY: bG9jYWwtZGV2ZWxvcG1lbnQta2V5LTMyLWJ5dGVzISE=
+
+  fake-hevy:
+    image: spotters
+    command: ["/app/fake_hevy"]
+    # Shares the app's network, so "localhost:9090" means the same thing to the
+    # server as it does to your browser.
+    network_mode: service:app
+    environment: { PORT: "9090" }
+    depends_on: [app]
+
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_PASSWORD: local }
+    healthcheck:
+      test: pg_isready -U postgres
+      interval: 2s
+      retries: 30

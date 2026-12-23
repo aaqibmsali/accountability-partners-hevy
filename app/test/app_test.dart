@@ -1,0 +1,213 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:spotters/api.dart';
+import 'package:spotters/main.dart';
+import 'package:spotters/pair_view.dart';
+
+/// Seven days with the first [trained] of them trained.
+Map<String, dynamic> person(int? goal, int trained) => {
+  'goal': goal,
+  'days': [for (var i = 0; i < 7; i++) i < trained],
+};
+
+Map<String, dynamic> pair(
+  List<(int, int)> me,
+  List<(int, int)> partner, {
+  List<String>? statuses,
+  bool needsReconnect = false,
+}) => {
+  'id': 1,
+  'partner': 'sam',
+  'partnerNeedsReconnect': needsReconnect,
+  'streak': 4,
+  'best': 6,
+  'weeks': [
+    for (var i = 0; i < me.length; i++)
+      {
+        'monday': '2026-12-${(7 + 7 * i).toString().padLeft(2, '0')}',
+        'status': statuses?[i] ?? 'open',
+        'me': person(me[i].$1, me[i].$2),
+        'partner': person(partner[i].$1, partner[i].$2),
+      },
+  ],
+};
+
+Map<String, dynamic> homeJson({
+  int? goal = 3,
+  String today = '2026-12-09',
+  List<Object> pairs = const [],
+  bool needsReconnect = false,
+}) => {
+  'username': 'alex',
+  'needsReconnect': needsReconnect,
+  'upToDate': true,
+  'today': today,
+  'thisWeek': person(goal, 1),
+  'nextGoal': goal,
+  'pairs': pairs,
+};
+
+void main() {
+  late List<String> requests;
+  late List<String> opened;
+
+  Future<void> start(
+    WidgetTester tester, {
+    Map<String, dynamic>? home,
+    String query = '',
+  }) async {
+    requests = [];
+    opened = [];
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final client = MockClient((request) async {
+      requests.add('${request.method} ${request.url.path} ${request.body}');
+      final (status, body) = switch (request.url.path) {
+        '/api/invites/abc' => (200, {'from': 'sam'}),
+        '/api/invites' => (200, {'url': 'https://app.test/invite/new'}),
+        _ when home == null => (401, {'error': 'Connect with Hevy first.'}),
+        '/api/home' => (200, home),
+        _ => (200, <String, dynamic>{}),
+      };
+      return http.Response(jsonEncode(body), status);
+    });
+    final uri = Uri.parse('https://app.test/$query');
+    await tester.pumpWidget(
+      App(
+        api: Api(client, uri),
+        startUri: uri,
+        timeZone: () async => 'Europe/London',
+        open: opened.add,
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('signed out: connects and keeps the invite', (tester) async {
+    await start(tester, query: '?invite=abc');
+    expect(find.textContaining('sam wants to keep'), findsOneWidget);
+    await tester.tap(find.text('Connect with Hevy'));
+    expect(opened, ['/auth/login?invite=abc']);
+  });
+
+  testWidgets('says so when Hevy did not connect', (tester) async {
+    await start(tester, query: '?signin=failed');
+    expect(find.textContaining('Hevy didn\'t connect'), findsOneWidget);
+  });
+
+  testWidgets('asks for a goal first', (tester) async {
+    await start(tester, home: homeJson(goal: null));
+    await tester.tap(find.text('5'));
+    await tester.tap(find.text('Save goal'));
+    await tester.pumpAndSettle();
+    expect(requests, contains('PUT /api/goal {"days":5}'));
+  });
+
+  testWidgets('accepts an invite', (tester) async {
+    await start(tester, home: homeJson(), query: '?invite=abc');
+    await tester.tap(find.text('Start the streak'));
+    await tester.pumpAndSettle();
+    expect(requests.last, startsWith('POST /api/invites/abc/accept'));
+    expect(opened, ['/']);
+  });
+
+  testWidgets('shows a link to send', (tester) async {
+    await start(tester, home: homeJson());
+    await tester.scrollUntilVisible(find.text('Invite a partner'), 100);
+    await tester.tap(find.text('Invite a partner'));
+    await tester.pumpAndSettle();
+    expect(find.text('https://app.test/invite/new'), findsOneWidget);
+  });
+
+  testWidgets('ends a pair only after asking', (tester) async {
+    await start(
+      tester,
+      home: homeJson(
+        pairs: [
+          pair([(3, 1)], [(2, 1)]),
+        ],
+      ),
+    );
+    await tester.tap(find.text('sam'));
+    await tester.pumpAndSettle();
+    expect(find.text('This is your first week together.'), findsOneWidget);
+    await tester.tap(find.text('Stop training with sam'));
+    await tester.pumpAndSettle();
+    expect(requests.where((r) => r.startsWith('DELETE')), isEmpty);
+    await tester.tap(find.text('Stop and delete'));
+    await tester.pumpAndSettle();
+    expect(requests, contains('DELETE /api/pairs/1 '));
+  });
+
+  testWidgets('offers to reconnect', (tester) async {
+    await start(tester, home: homeJson(needsReconnect: true));
+    await tester.tap(find.text('Connect again'));
+    expect(opened, ['/auth/login']);
+  });
+
+  testWidgets('fits a small phone with large text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await start(
+      tester,
+      home: homeJson(
+        pairs: [
+          pair([(7, 7)], [(7, 3)]),
+        ],
+      ),
+    );
+    tester.view.physicalSize = const Size(320, 640);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  group('week message', () {
+    final wednesday = DateTime.utc(2026, 12, 9);
+    String message(Map<String, dynamic> json, [DateTime? day]) {
+      final today = day ?? wednesday;
+      final monday = today.subtract(Duration(days: today.weekday - 1));
+      return weekMessage(Pair.fromJson(json, monday), today);
+    }
+
+    test('says who still has to train', () {
+      expect(
+        message(pair([(3, 1)], [(2, 1)])),
+        'By Sunday, you need 2 more days and sam needs 1 more day.',
+      );
+      expect(
+        message(pair([(3, 3)], [(2, 1)])),
+        'You\'re done. sam needs 1 more day by Sunday.',
+      );
+      expect(
+        message(pair([(3, 3)], [(2, 2)])),
+        'You both made it. This week counts.',
+      );
+    });
+
+    test('mentions last week while it can still be saved', () {
+      final json = pair([(3, 2), (3, 0)], [(2, 2), (2, 0)]);
+      expect(
+        message(json, DateTime.utc(2026, 12, 14)),
+        startsWith('You are short for last week.'),
+      );
+      expect(
+        message(json, DateTime.utc(2026, 12, 15)),
+        startsWith('By Sunday'),
+      );
+    });
+
+    test('ignores a week that only started for a partner further east', () {
+      final json = pair([(3, 3), (3, 0)], [(2, 1), (2, 1)]);
+      expect(
+        message(json, DateTime.utc(2026, 12, 13)),
+        'You\'re done. sam needs 1 more day by Sunday.',
+      );
+    });
+  });
+}
