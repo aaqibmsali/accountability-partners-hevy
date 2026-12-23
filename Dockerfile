@@ -1,5 +1,5 @@
 # Builds the Flutter web app and the server into one small image.
-FROM debian:trixie-slim AS build
+FROM ubuntu:24.04 AS build
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates curl git unzip xz-utils
 RUN git clone --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git /flutter
@@ -14,11 +14,11 @@ RUN cd /src/server && dart pub get
 COPY app /src/app
 RUN cd /src/app && flutter build web --release --no-web-resources-cdn
 COPY server /src/server
-RUN cd /src/server \
+RUN mkdir /out && cd /src/server \
     && dart compile exe bin/server.dart -o /out/server \
     && dart compile exe bin/fake_hevy.dart -o /out/fake_hevy
 
-FROM debian:trixie-slim
+FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system app
