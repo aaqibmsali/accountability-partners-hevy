@@ -151,6 +151,7 @@ void main() {
       weeks: weeks,
     );
     final feed = widgetFeed(
+      username: 'alex',
       me: week(3, [0], day: 2),
       person: Person(
         location: tz.getLocation('Asia/Kolkata'),

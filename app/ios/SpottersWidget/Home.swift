@@ -7,6 +7,7 @@ struct Home: Decodable {
 }
 
 struct Feed: Decodable {
+  let username: String
   let goal: Int?
   /// Monday to Sunday: whether you trained.
   let days: [Bool]
@@ -97,7 +98,7 @@ enum Content {
   /// For the widget gallery.
   static let example = Content.streaks(
     Feed(
-      goal: 4, days: [true, false, true, false, false, false, false], today: 3,
+      username: "alex", goal: 4, days: [true, false, true, false, false, false, false], today: 3,
       dates: [14, 15, 16, 17, 18, 19, 20], headline: "2 more days to keep 3 streaks",
       month: Feed.Month(
         name: "December", firstDay: 1, length: 31, today: 17,

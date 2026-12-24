@@ -89,14 +89,16 @@ class WidgetArt(
     }
 
     private fun topStreak(top: SharedStreak) {
-        avatar("You", PADDING + 20f, PADDING + 20f, 40f)
+        avatar(feed.getString("username"), PADDING + 20f, PADDING + 20f, 40f)
         circle(PADDING + 50f, PADDING + 20f, 22f, PANEL)
         avatar(top.partner, PADDING + 50f, PADDING + 20f, 40f)
 
         val bottom = height - PADDING
-        text(top.status, PADDING, bottom - 9f, 13f, MUTED, room = width - 2 * PADDING)
-        text(top.partner, PADDING, bottom - 28f, 15f, WHITE, "SemiBold", width - 2 * PADDING)
-        count(top, PADDING, (PADDING + 40f + bottom - 38f) / 2, 32f, flame = 28f, hourglass = 24f, gap = 5f)
+        val status = paragraph(top.status, 13f, width - 2 * PADDING)
+        val name = bottom - status.tall - 20f
+        paragraph(status, PADDING, bottom - status.tall)
+        text(top.partner, PADDING, name + 10f, 15f, WHITE, "SemiBold", width - 2 * PADDING)
+        count(top, PADDING, (PADDING + 40f + name) / 2, 32f, flame = 28f, hourglass = 24f, gap = 5f)
     }
 
     private fun myWeek() {
@@ -141,7 +143,8 @@ class WidgetArt(
             val column = (width - 2 * PADDING) / 7
             fun x(index: Int) = PADDING + column * (index + 0.5f)
             val letters = height - PADDING - 7f
-            val step = minOf(15f, (letters - 11f - (PADDING + 28f)) / rows)
+            // A taller widget spreads the weeks, at most as far apart as the weekdays.
+            val step = minOf(column, (letters - 11f - (PADDING + 28f)) / rows)
             val top = PADDING + 28f + (letters - 11f - (PADDING + 28f) - step * rows) / 2 + step / 2
             for (day in 1..length) {
                 val index = first + day - 1

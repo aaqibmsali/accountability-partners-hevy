@@ -63,7 +63,7 @@ struct Small: View {
 
   @ViewBuilder private var face: some View {
     switch kinds[active] {
-    case .top: TopStreak(pair: feed.pairs[0])
+    case .top: TopStreak(username: feed.username, pair: feed.pairs[0])
     case .week: MyWeek(feed: feed)
     case .list: StreakList(pairs: Array(feed.pairs.prefix(4)))
     case .month: MonthGrid(month: feed.month)
@@ -81,12 +81,13 @@ struct Small: View {
 }
 
 struct TopStreak: View {
+  let username: String
   let pair: Feed.Pair
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: -10) {
-        Avatar(name: "You", size: 40)
+        Avatar(name: username, size: 40)
         Avatar(name: pair.partner, size: 40)
           .background(Circle().fill(Color.panel).padding(-2))
       }
@@ -97,7 +98,8 @@ struct TopStreak: View {
       Text(pair.status)
         .font(.figtree(13))
         .foregroundStyle(Color.muted)
-        .minimumScaleFactor(0.85)
+        .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
     }
     .lineLimit(1)
   }

@@ -127,6 +127,7 @@ WidgetPair widgetPair({
 
 /// Everything the widgets draw.
 Map<String, dynamic> widgetFeed({
+  required String username,
   required WidgetWeek me,
   required Person person,
   required List<WidgetPair> pairs,
@@ -148,6 +149,7 @@ Map<String, dynamic> widgetFeed({
       return a.partner.compareTo(b.partner);
     });
   return {
+    'username': username,
     'goal': me.week.goal,
     'days': me.week.days,
     // Monday is 0.

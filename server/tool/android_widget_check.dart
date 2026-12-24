@@ -177,6 +177,8 @@ Future<void> _makeSmall() async {
 Future<void> _addPartners(Story story) async {
   await story.twoMoreJoin();
   await _updateWidget();
+  await _find('sam, 4 week streak, [^,]*');
+  await _pause(1);
   await _screenshot('small-1');
   await _record('faces', () async {
     await _pause(1);

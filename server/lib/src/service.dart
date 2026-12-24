@@ -242,7 +242,12 @@ class Service {
       'thisWeek': _personWeek(myWidget.week),
       'nextGoal': me.goalFor(week.add(const Duration(days: 7))),
       'pairs': pairsJson,
-      'widget': widgetFeed(me: myWidget, person: me, pairs: widgetPairs),
+      'widget': widgetFeed(
+        username: users[user.id]!.username,
+        me: myWidget,
+        person: me,
+        pairs: widgetPairs,
+      ),
     };
   }
 
