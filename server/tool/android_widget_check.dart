@@ -81,7 +81,7 @@ Future<void> _addWidget() => _record('add', () async {
   await _tap('Add the widget');
   await _tap('Add( automatically| to home screen)?');
   await _pause(1);
-  await _shell('input keyevent KEYCODE_HOME');
+  await _goHome();
   await _find('2 of 3 days, .*sam, 4 week streak.*');
   await _pause(4);
   await _screenshot('widget');
@@ -122,7 +122,7 @@ Future<void> _useWidget(Story story) async {
     await _pause(3);
   });
   await _screenshot('app');
-  await _shell('input keyevent KEYCODE_HOME');
+  await _goHome();
 
   final jobs = await _shell('dumpsys jobscheduler');
   if (!jobs.contains(_app)) throw 'The widget has no background updates.';
@@ -133,7 +133,18 @@ Future<void> _updateWidget() async {
   await _openApp();
   await _tap('Check for new workouts');
   await _pause(2);
+  await _goHome();
+}
+
+/// Goes to the home screen page with the widget. A busy emulator can restart its
+/// launcher, which then shows its first page.
+Future<void> _goHome() async {
   await _shell('input keyevent KEYCODE_HOME');
+  await _pause(1);
+  if ((await _screen()).contains('text="YouTube"')) {
+    await _shell('input swipe 900 1000 150 1000 200');
+    await _pause(1);
+  }
 }
 
 Future<void> _openApp() async {
@@ -159,7 +170,7 @@ Future<void> _resize(
   final (toX, toY) = to(widget);
   await _shell('input swipe $fromX $fromY $toX $toY 1500');
   await _pause(1);
-  await _shell('input keyevent KEYCODE_HOME');
+  await _goHome();
   await _pause(2);
 }
 
@@ -214,7 +225,7 @@ Future<void> _makeLarge() async {
   await _screenshot('large');
   await _tap('jo, 2 week streak, .*');
   await _find('Stop training with jo');
-  await _shell('input keyevent KEYCODE_HOME');
+  await _goHome();
   await _tap('Invite a friend');
   await _find('http://localhost:8080/invite/.*');
   await _tap('Close');
@@ -225,7 +236,7 @@ Future<void> _signOut() async {
   await _tap('Account');
   await _tap('Sign out');
   await _find('Connect with Hevy');
-  await _shell('input keyevent KEYCODE_HOME');
+  await _goHome();
   await _find('Open Spotters to connect Hevy');
   await _screenshot('signed-out');
 }
