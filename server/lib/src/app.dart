@@ -8,6 +8,7 @@ import 'package:shelf_static/shelf_static.dart';
 
 import 'config.dart';
 import 'get_page.dart';
+import 'privacy_page.dart';
 import 'hevy.dart';
 import 'secrets.dart';
 import 'service.dart';
@@ -59,6 +60,12 @@ Handler buildApp(Config config, Service service, HevyClient hevy) {
     ..get('/get', (Request _) {
       return Response.ok(
         getPage(iPhone: config.iPhoneAppUrl, android: config.androidAppUrl),
+        headers: {'content-type': 'text/html; charset=utf-8'},
+      );
+    })
+    ..get('/privacy', (Request _) {
+      return Response.ok(
+        privacyPage(operator: config.operator, email: config.contactEmail),
         headers: {'content-type': 'text/html; charset=utf-8'},
       );
     })

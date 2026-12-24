@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
@@ -29,8 +30,15 @@ Future<void> main() async {
   final server = await io.serve(app, InternetAddress.anyIPv4, config.port);
   print('Listening on port ${server.port}, open ${config.appUrl}');
 
+  Future<void> check() => service.checkConnections().catchError((Object error) {
+    print('Checking connections failed: $error');
+  });
+  unawaited(check());
+  final checks = Timer.periodic(const Duration(hours: 6), (_) => check());
+
   // Hosts stop containers with SIGTERM.
   ProcessSignal.sigterm.watch().first.then((_) async {
+    checks.cancel();
     await server.close();
     await store.close();
     exit(0);

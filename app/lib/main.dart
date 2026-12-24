@@ -224,6 +224,8 @@ class _StartState extends State<_Start> {
     );
   }
 
+  void _openPrivacy() => widget.app.open('/privacy');
+
   Future<void> _signedOut() async {
     await _phone?.signOut(_api);
     if (mounted) setState(() => _home = null);
@@ -258,6 +260,7 @@ class _StartState extends State<_Start> {
     if (home == null) {
       return ConnectPage(
         onConnect: _connect,
+        onPrivacy: _openPrivacy,
         inviteFrom: _inviteFrom,
         problem: _problem,
       );
@@ -297,6 +300,7 @@ class _StartState extends State<_Start> {
     onRefresh: _refresh,
     onReconnect: _connect,
     onSignedOut: _signedOut,
+    onPrivacy: _openPrivacy,
     onGetPhoneApp: _phone == null ? () => widget.app.open('/get') : null,
     suggestWidget: _canAddWidget,
     onAddWidget: _phone?.addsWidget ?? false ? _phone?.addWidget : null,

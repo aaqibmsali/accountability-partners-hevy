@@ -165,6 +165,11 @@ class HevyClient {
       ),
     );
     if (response.statusCode == 400 || response.statusCode == 401) {
+      // Our own ID or secret being wrong says nothing about this person, and
+      // must not delete their data.
+      if (response.body.contains('_client')) {
+        throw HevyUnavailable('Hevy refused our client ID or secret');
+      }
       throw HevySignInExpired();
     }
     final json = _decode(response, 'token request');

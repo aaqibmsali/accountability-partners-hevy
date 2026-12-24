@@ -10,7 +10,8 @@ It lives on your phone's home screen. The widget shows your week and every strea
 so you don't need to open the app to check. The app is there for setting up and
 for the history.
 
-"Spotters" is a working name.
+"Spotters" is a working name. It is an independent companion app, not made or
+endorsed by Hevy.
 
 ## The rules
 
@@ -128,6 +129,11 @@ build. Give the server both links with `IPHONE_APP_URL` and `ANDROID_APP_URL`.
 - A partner sees your username, your goal and the days you trained.
 - Hevy tokens are encrypted in the database and never reach the browser or the phone.
 - "Delete account" removes everything at once.
+- When someone disconnects in Hevy, the server notices within a day and deletes their
+  workouts and tokens. After 7 more days it deletes the rest. If they connect again
+  before that, it reads their workouts again and the streaks come back.
+- The notice for users is at `<APP_URL>/privacy`. It is a draft: set `OPERATOR_NAME`
+  and `CONTACT_EMAIL`, and read it through before you share the app.
 
 ## Tests
 

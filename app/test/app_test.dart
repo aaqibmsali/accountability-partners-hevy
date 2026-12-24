@@ -98,6 +98,13 @@ void main() {
     expect(opened, ['/auth/login?invite=abc']);
   });
 
+  testWidgets('leads to the privacy notice before connecting', (tester) async {
+    await start(tester);
+    await tester.scrollUntilVisible(find.text('How we handle your data'), 100);
+    await tester.tap(find.text('How we handle your data'));
+    expect(opened, ['/privacy']);
+  });
+
   testWidgets('says so when Hevy did not connect', (tester) async {
     await start(tester, query: '?signin=failed');
     expect(find.textContaining('Hevy didn\'t connect'), findsOneWidget);

@@ -37,6 +37,12 @@ class Service {
   static const _syncOverlap = Duration(minutes: 5);
   static const _shownWeeks = 12;
 
+  /// After this long without a sync, check that someone is still connected.
+  static const _checkAfter = Duration(hours: 12);
+
+  /// How long a disconnected account is kept, without its workouts.
+  static const comeBackWithin = Duration(days: 7);
+
   final Store _store;
   final HevyClient _hevy;
   final TokenCipher _cipher;
@@ -294,6 +300,26 @@ class Service {
 
   // Reading workouts from Hevy
 
+  /// Runs a few times a day. Notices who disconnected in Hevy even when nobody
+  /// opens the app, and deletes them once they have not come back.
+  Future<void> checkConnections() async {
+    for (final id in await _store.notSyncedSince(_now.subtract(_checkAfter))) {
+      await _syncById(id);
+    }
+    await _store.deleteDisconnectedBefore(_now.subtract(comeBackWithin));
+  }
+
+  /// How far back to read for someone who just connected, or connected again.
+  Future<DateTime> _readFrom(String userId, DateTime now) async {
+    var from = now.subtract(_firstSync);
+    for (final pair in await _store.pairs(userId)) {
+      // The streak's first week can have started up to a week earlier.
+      final start = pair.createdAt.subtract(const Duration(days: 8));
+      if (start.isBefore(from)) from = start;
+    }
+    return from;
+  }
+
   /// Called when Hevy tells us about a new workout.
   Future<void> workoutSaved(String userId) async {
     await _syncById(userId, force: true);
@@ -321,8 +347,9 @@ class Service {
       return true;
     }
 
+    final from = await _readFrom(userId, startedAt);
     Future<WorkoutChanges> read(String token) => last == null
-        ? _hevy.workoutsSince(startedAt.subtract(_firstSync), token)
+        ? _hevy.workoutsSince(from, token)
         : _hevy.changesSince(last.subtract(_syncOverlap), token);
 
     try {
@@ -337,7 +364,7 @@ class Service {
       await _store.applyChanges(userId, changes, startedAt);
       return true;
     } on HevySignInExpired {
-      await _store.setNeedsReconnect(userId);
+      await _store.disconnect(userId, _now);
       return true;
     } on HevyUnavailable catch (error) {
       print('Sync failed: $error');

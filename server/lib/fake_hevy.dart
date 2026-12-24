@@ -44,6 +44,9 @@ class FakeHevy {
   final calls = <String>[];
   bool down = false;
 
+  /// Acts as if the app's own ID or secret is wrong.
+  bool refuseClient = false;
+
   /// Where to announce new workouts, if anywhere.
   Uri? webhook;
 
@@ -91,6 +94,12 @@ class FakeHevy {
   void expireAccess() => _access.clear();
 
   /// As if everyone removed the app in their Hevy settings.
+  /// Someone disconnects the app in Hevy.
+  void revoke(String username) {
+    _access.removeWhere((_, owner) => owner == username);
+    _refresh.removeWhere((_, owner) => owner == username);
+  }
+
   void revokeAll() {
     _access.clear();
     _refresh.clear();
@@ -156,7 +165,8 @@ class FakeHevy {
 
   Future<Response> _token(Request request) async {
     final form = Uri.splitQueryString(await request.readAsString());
-    if (form['client_id'] != clientId ||
+    if (refuseClient ||
+        form['client_id'] != clientId ||
         form['client_secret'] != clientSecret) {
       return _json({'error': 'invalid_client'}, 401);
     }

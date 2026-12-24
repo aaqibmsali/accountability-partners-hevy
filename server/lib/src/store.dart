@@ -12,7 +12,7 @@ class User {
     required this.refreshToken,
     required this.tokenExpiresAt,
     required this.syncedAt,
-    required this.needsReconnect,
+    required this.disconnectedAt,
   });
 
   /// Hevy's own user id.
@@ -27,7 +27,11 @@ class User {
   final String refreshToken;
   final DateTime tokenExpiresAt;
   final DateTime? syncedAt;
-  final bool needsReconnect;
+
+  /// When Hevy stopped accepting our access, if it did.
+  final DateTime? disconnectedAt;
+
+  bool get needsReconnect => disconnectedAt != null;
 }
 
 class Pair {
@@ -53,7 +57,7 @@ create table if not exists users (
   refresh_token text not null,
   token_expires_at timestamptz not null,
   synced_at timestamptz,
-  needs_reconnect boolean not null default false
+  disconnected_at timestamptz
 );
 create table if not exists goals (
   user_id text not null references users on delete cascade,
@@ -137,7 +141,7 @@ class Store {
       access_token = excluded.access_token,
       refresh_token = excluded.refresh_token,
       token_expires_at = excluded.token_expires_at,
-      needs_reconnect = false
+      disconnected_at = null
     ''',
     {
       'id': id,
@@ -179,7 +183,7 @@ class Store {
       refreshToken: row['refresh_token'] as String,
       tokenExpiresAt: row['token_expires_at'] as DateTime,
       syncedAt: row['synced_at'] as DateTime?,
-      needsReconnect: row['needs_reconnect'] as bool,
+      disconnectedAt: row['disconnected_at'] as DateTime?,
     );
   }
 
@@ -188,9 +192,33 @@ class Store {
     {'id': userId, 'zone': timeZone},
   );
 
-  Future<void> setNeedsReconnect(String userId) => _query(
-    'update users set needs_reconnect = true where id = @id',
-    {'id': userId},
+  /// Deletes what we read from Hevy, and the tokens. The rest stays for a while,
+  /// so that connecting again can bring the streaks back.
+  Future<void> disconnect(String userId, DateTime now) => _db.runTx((tx) async {
+    await _query('delete from workouts where user_id = @id', {
+      'id': userId,
+    }, tx);
+    await _query(
+      "update users set access_token = '', refresh_token = '', "
+      'synced_at = null, disconnected_at = @now:timestamptz where id = @id',
+      {'id': userId, 'now': now},
+      tx,
+    );
+  });
+
+  /// Connected people whose workouts were last read before [time].
+  Future<List<String>> notSyncedSince(DateTime time) async {
+    final rows = await _query(
+      'select id from users where disconnected_at is null '
+      'and (synced_at is null or synced_at < @time:timestamptz)',
+      {'time': time},
+    );
+    return [for (final row in rows) row['id'] as String];
+  }
+
+  Future<void> deleteDisconnectedBefore(DateTime time) => _query(
+    'delete from users where disconnected_at < @time:timestamptz',
+    {'time': time},
   );
 
   /// Also removes their goals, workouts, invites, pairs and sessions.

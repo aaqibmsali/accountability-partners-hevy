@@ -73,6 +73,7 @@ void main() {
   late Store store;
   late FakeHevy fake;
   late Handler app;
+  late Service service;
   late DateTime now;
 
   setUpAll(() async {
@@ -99,6 +100,8 @@ void main() {
       hevyClientId: 'client',
       hevyClientSecret: clientSecret,
       tokenKey: List.filled(32, 7),
+      operator: 'Someone <b>',
+      contactEmail: 'privacy@app.test',
       androidAppUrl: Uri.parse('https://files.test/spotters.apk'),
     );
     final client = MockClient((request) async {
@@ -113,16 +116,13 @@ void main() {
       return http.Response(await response.readAsString(), response.statusCode);
     });
     final hevy = HevyClient(config, client);
-    app = buildApp(
-      config,
-      Service(
-        store: store,
-        hevy: hevy,
-        cipher: TokenCipher(config.tokenKey),
-        clock: () => now,
-      ),
-      hevy,
+    service = Service(
+      store: store,
+      hevy: hevy,
+      cipher: TokenCipher(config.tokenKey),
+      clock: () => now,
     );
+    app = buildApp(config, service, hevy);
   });
 
   Future<Browser> connect(String username, {int? goal, String? invite}) async {
@@ -388,6 +388,50 @@ void main() {
       expect((await again.home())['pairs'], hasLength(1));
     });
 
+    test('that were revoked delete what came from Hevy, even when nobody opens '
+        'the app', () async {
+      log('alex', 20);
+      log('alex', 0);
+      log('sam', 0);
+      final (alex, sam) = await partners(alex: 1, sam: 1);
+      expect(pairIn(await alex.home())['streak'], 1);
+      expect(pairIn(await sam.home())['streak'], 1);
+
+      now = now.add(const Duration(days: 1));
+      fake.revoke('alex');
+      await service.checkConnections();
+      expect(await store.trainings('id-alex'), isEmpty);
+      expect(await store.trainings('id-sam'), hasLength(1));
+      final user = await store.user('id-alex');
+      expect((user!.accessToken, user.refreshToken), ('', ''));
+
+      // Back within 7 days, so everything returns.
+      now = now.add(const Duration(days: 6));
+      await service.checkConnections();
+      final again = await connect('alex');
+      expect(pairIn(await again.home())['streak'], 1);
+
+      fake.revoke('alex');
+      now = now.add(const Duration(days: 1));
+      await service.checkConnections();
+      now = now.add(const Duration(days: 8));
+      await service.checkConnections();
+      expect(await store.user('id-alex'), isNull);
+      expect((await sam.home())['pairs'], isEmpty);
+    });
+
+    test('are kept when our own secret is refused', () async {
+      log('alex', 0);
+      final alex = await connect('alex', goal: 1);
+      await alex.home();
+      now = now.add(const Duration(hours: 2));
+      fake.refuseClient = true;
+      final home = await alex.home();
+      expect(home['needsReconnect'], isFalse);
+      expect(home['upToDate'], isFalse);
+      expect(await store.trainings('id-alex'), hasLength(1));
+    });
+
     test('opening two tabs at once refreshes only once', () async {
       final alex = await connect('alex', goal: 1);
       await alex.home();
@@ -459,6 +503,14 @@ void main() {
     expect(page, contains('href="https://files.test/spotters.apk"'));
     expect(page, contains('Open in the browser'));
     expect(page, isNot(contains('iPhone')));
+  });
+
+  test('has a privacy notice', () async {
+    final page = await (await Browser(
+      app,
+    ).send('GET', '/privacy')).readAsString();
+    expect(page, contains('mailto:privacy@app.test'));
+    expect(page, contains('Someone &lt;b&gt;'));
   });
 
   group('the phone app', () {

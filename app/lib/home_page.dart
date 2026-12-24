@@ -18,6 +18,7 @@ class HomePage extends StatelessWidget {
     this.inviteFrom,
     this.onAcceptInvite,
     this.onDismissInvite,
+    required this.onPrivacy,
     this.onGetPhoneApp,
     this.suggestWidget = false,
     this.onAddWidget,
@@ -28,6 +29,7 @@ class HomePage extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final VoidCallback onReconnect;
   final VoidCallback onSignedOut;
+  final VoidCallback onPrivacy;
 
   /// Who sent the invite that brought this person here, if any.
   final String? inviteFrom;
@@ -105,6 +107,15 @@ class HomePage extends StatelessWidget {
             ),
             const Divider(height: 1, color: line),
           ],
+          ListTile(
+            leading: const Icon(Icons.lock_outline),
+            title: const Text('Privacy'),
+            onTap: () {
+              Navigator.pop(sheet);
+              onPrivacy();
+            },
+          ),
+          const Divider(height: 1, color: line),
           ListTile(
             leading: const Icon(Icons.logout),
             title: const Text('Sign out'),
@@ -207,8 +218,8 @@ class HomePage extends StatelessWidget {
           if (home.needsReconnect)
             _Notice(
               text:
-                  'Hevy has stopped sharing your workouts, so new ones don\'t '
-                  'count yet.',
+                  'Hevy has stopped sharing your workouts, so we deleted our '
+                  'copy. Connect again within 7 days to get your streaks back.',
               action: 'Connect again',
               onPressed: onReconnect,
             )

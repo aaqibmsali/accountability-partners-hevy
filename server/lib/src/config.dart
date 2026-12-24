@@ -12,6 +12,8 @@ class Config {
     this.webDir,
     this.iPhoneAppUrl,
     this.androidAppUrl,
+    this.operator,
+    this.contactEmail,
     Uri? hevyAuthBase,
     Uri? hevyApiBase,
   }) : hevyAuthBase = hevyAuthBase ?? Uri.parse('https://hevy.com'),
@@ -33,9 +35,14 @@ class Config {
       return value;
     }
 
-    Uri? optionalUri(String name) {
+    String? optional(String name) {
       final value = env[name];
-      return value == null || value.isEmpty ? null : Uri.parse(value);
+      return value == null || value.isEmpty ? null : value;
+    }
+
+    Uri? optionalUri(String name) {
+      final value = optional(name);
+      return value == null ? null : Uri.parse(value);
     }
 
     return Config(
@@ -48,6 +55,8 @@ class Config {
       webDir: env['WEB_DIR'],
       iPhoneAppUrl: optionalUri('IPHONE_APP_URL'),
       androidAppUrl: optionalUri('ANDROID_APP_URL'),
+      operator: optional('OPERATOR_NAME'),
+      contactEmail: optional('CONTACT_EMAIL'),
       hevyAuthBase: optionalUri('HEVY_AUTH_BASE'),
       hevyApiBase: optionalUri('HEVY_API_BASE'),
     );
@@ -69,6 +78,10 @@ class Config {
   /// Where the page at `/get` sends people for the phone apps, if they exist.
   final Uri? iPhoneAppUrl;
   final Uri? androidAppUrl;
+
+  /// Who runs the app and how to reach them, for the privacy notice.
+  final String? operator;
+  final String? contactEmail;
   final Uri hevyAuthBase;
   final Uri hevyApiBase;
 

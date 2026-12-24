@@ -81,6 +81,11 @@ WidgetPair widgetPair({
     weeks: state == PairState.ended ? 0 : streak.current,
   );
 
+  // Their workouts are deleted until they connect again.
+  if (partnerNeedsReconnect) {
+    return pair(PairState.ended, 'They have to reconnect Hevy');
+  }
+
   // Last week can still be saved on Monday, by logging a forgotten workout.
   final monday = me.today.subtract(Duration(days: me.today.weekday - 1));
   final last = streak.weeks
@@ -99,9 +104,6 @@ WidgetPair widgetPair({
   final theirs = them.progress;
   if (mine == Progress.missed || theirs == Progress.missed) {
     return pair(PairState.ended, 'Start again on Monday');
-  }
-  if (partnerNeedsReconnect) {
-    return pair(PairState.open, 'They have to reconnect Hevy');
   }
   if (them.week.goal == null) {
     return pair(PairState.open, 'They have no goal yet');

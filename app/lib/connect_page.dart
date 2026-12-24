@@ -7,11 +7,13 @@ class ConnectPage extends StatelessWidget {
   const ConnectPage({
     super.key,
     required this.onConnect,
+    required this.onPrivacy,
     this.inviteFrom,
     this.problem,
   });
 
   final VoidCallback onConnect;
+  final VoidCallback onPrivacy;
   final String? inviteFrom;
   final String? problem;
 
@@ -55,6 +57,20 @@ class ConnectPage extends StatelessWidget {
             'Your partner sees your training days, not your exercises or '
             'weights.',
             style: label.copyWith(fontSize: 14, height: 1.4),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'For people aged 16 or over. This is an independent companion app, '
+            'not made or endorsed by Hevy.',
+            style: label.copyWith(fontSize: 14, height: 1.4),
+          ),
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: onPrivacy,
+              child: const Text('How we handle your data'),
+            ),
           ),
         ],
       ),
