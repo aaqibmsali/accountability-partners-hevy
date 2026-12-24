@@ -138,10 +138,9 @@ Future<void> _updateWidget() async {
 
 Future<void> _openApp() async {
   await _shell('am start -n $_app/.MainActivity');
-  await _pause(2);
-  if (!(await _screen()).contains('Account')) {
-    await _shell('input keyevent KEYCODE_BACK');
-  }
+  // It opens where it was left, which can be a partner's page.
+  final page = await _find('Account|Back');
+  if (page.text != 'Account') await _shell('input keyevent KEYCODE_BACK');
   await _find('Account');
 }
 
