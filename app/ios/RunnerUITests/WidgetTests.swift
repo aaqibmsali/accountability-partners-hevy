@@ -52,9 +52,15 @@ final class WidgetTests: XCTestCase {
 
   /// The sizes are pages: small, medium, large.
   private func addWidget(size: Int) {
-    XCUIDevice.shared.press(.home)
-    let icon = homeScreen.icons["Spotters"].firstMatch
-    XCTAssertTrue(icon.waitForExistence(timeout: 20))
+    // On the home screen itself, this would go to its first page.
+    if app.state == .runningForeground { XCUIDevice.shared.press(.home) }
+    let icons = homeScreen.icons.matching(identifier: "Spotters")
+    XCTAssertTrue(icons.firstMatch.waitForExistence(timeout: 20))
+    sleep(1)
+    // The widget counts as an icon too.
+    guard let icon = icons.allElementsBoundByIndex.first(where: \.isHittable) else {
+      return XCTFail("Spotters is not on this page")
+    }
     icon.press(forDuration: 1.5)
     tap("Edit Home Screen", in: homeScreen)
     tap("Edit", in: homeScreen, exactly: true)
