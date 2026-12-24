@@ -160,6 +160,10 @@ final class WidgetTests: XCTestCase {
     XCTAssertTrue(invite.waitForExistence(timeout: 60))
     sleep(2)
     outside("picture/large")
+    // All three partners fit here too.
+    XCTAssertTrue(
+      homeScreen.descendants(matching: .any)
+        .matching(says("jo, 2 week streak, They need 1 day, you need 1")).count >= 2)
     invite.tap()
     tap("Close", in: app)
   }

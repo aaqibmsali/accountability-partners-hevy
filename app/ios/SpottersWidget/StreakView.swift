@@ -229,19 +229,19 @@ struct Large: View {
   var body: some View {
     GeometryReader { place in
       // The rows share what is left under the rest.
-      let space = place.size.height - 219 - 4
-      let shown = feed.pairs.prefix(max(1, Int(space / 52)))
+      let space = place.size.height - 201 - 4
+      let shown = feed.pairs.prefix(max(1, Int(space / 46)))
       let height = min(60, space / CGFloat(shown.count))
       VStack(spacing: 0) {
-        header.frame(height: 48)
-        week.frame(height: 124)
+        header.frame(height: 44)
+        week.frame(height: 118)
         Color.line.frame(height: 1)
         Text("Your streaks")
           .font(.figtree(15, .semiBold))
           .foregroundStyle(.white)
-          .frame(maxWidth: .infinity, minHeight: 46, alignment: .bottomLeading)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .frame(height: 38)
           .padding(.horizontal, 16)
-          .offset(y: -8)
         ForEach(shown) { pair in
           Link(destination: URL(string: "spotters://pair/\(pair.id)")!) {
             StreakRow(pair: pair).frame(height: height)

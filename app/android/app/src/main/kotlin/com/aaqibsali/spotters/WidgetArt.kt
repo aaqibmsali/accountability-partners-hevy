@@ -196,7 +196,7 @@ class WidgetArt(
     // The large widget. Its parts open different pages, so it says where they are.
 
     val rowsTop = 219f
-    val shownInLarge = streaks.take(((height - rowsTop - 4f) / 52f).toInt().coerceAtLeast(1))
+    val shownInLarge = streaks.take(((height - rowsTop - 4f) / 46f).toInt().coerceAtLeast(1))
     val rowHeight = ((height - rowsTop - 4f) / shownInLarge.size.coerceAtLeast(1)).coerceAtMost(60f)
 
     fun large(): Picture = picture(myWeek) {
