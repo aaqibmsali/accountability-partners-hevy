@@ -20,6 +20,7 @@ final class WidgetTests: XCTestCase {
   func testWidget() {
     signInAndPair()
     outside("record/add")
+    XCUIDevice.shared.press(.home)
     addWidget(size: 1)
     find("2 of 3 days", in: homeScreen)
     find("sam, 4 week streak", in: homeScreen)
@@ -52,17 +53,24 @@ final class WidgetTests: XCTestCase {
 
   /// The sizes are pages: small, medium, large.
   private func addWidget(size: Int) {
-    // On the home screen itself, this would go to its first page.
-    if app.state == .runningForeground { XCUIDevice.shared.press(.home) }
     let icons = homeScreen.icons.matching(identifier: "Spotters")
     XCTAssertTrue(icons.firstMatch.waitForExistence(timeout: 20))
-    sleep(1)
+    // Until the app has moved out of the way, the icon seems to be elsewhere.
+    sleep(3)
     // The widget counts as an icon too.
     guard let icon = icons.allElementsBoundByIndex.first(where: \.isHittable) else {
       return XCTFail("Spotters is not on this page")
     }
     icon.press(forDuration: 1.5)
-    tap("Edit Home Screen", in: homeScreen)
+    let edit = homeScreen.buttons.matching(says("Edit Home Screen")).firstMatch
+    if !edit.waitForExistence(timeout: 10) {
+      // A slow simulator can take it for a tap, which opens the app.
+      XCUIDevice.shared.press(.home)
+      sleep(3)
+      icon.press(forDuration: 3)
+      XCTAssertTrue(edit.waitForExistence(timeout: 20))
+    }
+    edit.tap()
     tap("Edit", in: homeScreen, exactly: true)
     tap("Add Widget", in: homeScreen)
     let search = homeScreen.searchFields.firstMatch
