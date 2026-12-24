@@ -1,10 +1,10 @@
 import 'package:timezone/timezone.dart' as tz;
 
 import 'hevy.dart';
-import 'reminder.dart';
 import 'secrets.dart';
 import 'store.dart';
 import 'streak.dart';
+import 'widget.dart';
 
 /// A request that can't be done, with a message the person can act on.
 class Refused implements Exception {
@@ -214,62 +214,60 @@ class Service {
 
     final me = people[user.id]!;
     final week = me.currentWeek(now);
+    final myWidget = WidgetWeek.of(me, now);
+    final pairsJson = <Map<String, dynamic>>[];
+    final widgetPairs = <WidgetPair>[];
+    for (final pair in pairs) {
+      final id = pair.partnerOf(user.id);
+      final partner = people[id];
+      if (partner == null) continue;
+      final streak = _streak(pair, me, partner, now);
+      pairsJson.add(_pair(pair, users[id]!, streak));
+      widgetPairs.add(
+        widgetPair(
+          id: pair.id,
+          partner: users[id]!.username,
+          partnerNeedsReconnect: users[id]!.needsReconnect,
+          me: myWidget,
+          them: WidgetWeek.of(partner, now),
+          streak: streak,
+        ),
+      );
+    }
     return {
       'username': users[user.id]!.username,
       'needsReconnect': users[user.id]!.needsReconnect,
       'upToDate': synced.every((ok) => ok),
-      'today': _date(localDay(now, me.location)),
-      'thisWeek': _personWeek(me.week(week)),
+      'today': _date(myWidget.today),
+      'thisWeek': _personWeek(myWidget.week),
       'nextGoal': me.goalFor(week.add(const Duration(days: 7))),
-      'pairs': [
-        for (final pair in pairs)
-          if (people[pair.partnerOf(user.id)] case final partner?)
-            _pair(pair, me, partner, users[pair.partnerOf(user.id)]!, now),
-      ],
+      'pairs': pairsJson,
+      'widget': widgetFeed(me: myWidget, person: me, pairs: widgetPairs),
     };
   }
 
-  Map<String, dynamic> _pair(
-    Pair pair,
-    Person me,
-    Person partner,
-    User partnerUser,
-    DateTime now,
-  ) {
+  Streak _streak(Pair pair, Person me, Person partner, DateTime now) {
     final mine = weekOf(pair.createdAt, me.location);
     final theirs = weekOf(pair.createdAt, partner.location);
-    final streak = streakFor(
+    return streakFor(
       firstWeek: mine.isBefore(theirs) ? mine : theirs,
       a: me,
       b: partner,
       now: now,
     );
-    final today = localDay(now, me.location);
-    final thisWeek = me.currentWeek(now);
-    final current = streak.weeks.lastWhere((w) => !w.week.isAfter(thisWeek));
-    final reminder = reminderFor(
-      streak: streak,
-      partner: partnerUser.username,
-      partnerNeedsReconnect: partnerUser.needsReconnect,
-      today: today,
-      week: thisWeek,
-    );
+  }
+
+  Map<String, dynamic> _pair(Pair pair, User partner, Streak streak) {
     final weeks = streak.weeks;
     final shown = weeks.skip(
       weeks.length > _shownWeeks ? weeks.length - _shownWeeks : 0,
     );
     return {
       'id': pair.id,
-      'partner': partnerUser.username,
-      'partnerNeedsReconnect': partnerUser.needsReconnect,
+      'partner': partner.username,
+      'partnerNeedsReconnect': partner.needsReconnect,
       'streak': streak.current,
       'best': streak.best,
-      // The next two are for the home screen widget.
-      'reminder': {'text': reminder.text, 'urgent': reminder.urgent},
-      'thisWeek': {
-        'me': _personWeek(current.a),
-        'partner': _personWeek(current.b),
-      },
       'weeks': [
         for (final week in shown)
           {

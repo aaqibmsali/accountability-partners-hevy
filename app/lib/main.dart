@@ -88,6 +88,10 @@ class _StartState extends State<_Start> {
   String? _inviteFrom;
   String? _problem;
   bool _canAddWidget = false;
+  bool _started = false;
+
+  /// Tapped on the widget, and waiting for the app to be ready.
+  Uri? _widgetLink;
 
   Api get _api => widget.app.api;
   Phone? get _phone => widget.app.phone;
@@ -103,8 +107,36 @@ class _StartState extends State<_Start> {
   }
 
   Future<void> _start() async {
-    await _phone?.start(_api, _finishSignIn);
+    await _phone?.start(_api, _openLink);
     await _load();
+    _started = true;
+    _openFromWidget();
+  }
+
+  void _openLink(Uri link) {
+    if (link.host == 'signed-in') {
+      _finishSignIn(link);
+    } else {
+      _widgetLink = link;
+      if (_started) _openFromWidget();
+    }
+  }
+
+  /// Goes to the part of the widget that was tapped.
+  void _openFromWidget() {
+    final link = _widgetLink;
+    final home = _home;
+    _widgetLink = null;
+    if (link == null || home?.thisWeek.goal == null || !mounted) return;
+    Navigator.popUntil(context, (route) => route.isFirst);
+    final page = _homePage(home!);
+    if (link.host == 'invite') {
+      page.invite(context);
+    } else if (link.host == 'pair') {
+      final id = int.tryParse(link.pathSegments.firstOrNull ?? '');
+      final pair = home.pairs.where((pair) => pair.id == id).firstOrNull;
+      if (pair != null) page.openPair(context, pair);
+    }
   }
 
   Future<void> _finishSignIn(Uri link) async {
@@ -256,18 +288,20 @@ class _StartState extends State<_Start> {
         ),
       );
     }
-    return HomePage(
-      api: _api,
-      home: home,
-      onRefresh: _refresh,
-      onReconnect: _connect,
-      onSignedOut: _signedOut,
-      onGetPhoneApp: _phone == null ? () => widget.app.open('/get') : null,
-      suggestWidget: _canAddWidget,
-      onAddWidget: _phone?.addsWidget ?? false ? _phone?.addWidget : null,
-      inviteFrom: _inviteFrom,
-      onAcceptInvite: _acceptInvite,
-      onDismissInvite: () => widget.app.open('/'),
-    );
+    return _homePage(home);
   }
+
+  HomePage _homePage(Home home) => HomePage(
+    api: _api,
+    home: home,
+    onRefresh: _refresh,
+    onReconnect: _connect,
+    onSignedOut: _signedOut,
+    onGetPhoneApp: _phone == null ? () => widget.app.open('/get') : null,
+    suggestWidget: _canAddWidget,
+    onAddWidget: _phone?.addsWidget ?? false ? _phone?.addWidget : null,
+    inviteFrom: _inviteFrom,
+    onAcceptInvite: _acceptInvite,
+    onDismissInvite: () => widget.app.open('/'),
+  );
 }

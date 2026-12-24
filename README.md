@@ -6,9 +6,9 @@ Keep a gym streak with a partner, using the workouts you already log in
 You each choose how many days a week you'll train. When you **both** reach your
 own goal, your shared streak goes up by a week.
 
-It lives on your phone's home screen. The widget shows the streak, both people's
-week and what to do next, so you don't need to open the app to check. The app is
-there for setting up and for the history.
+It lives on your phone's home screen. The widget shows your week and every streak,
+so you don't need to open the app to check. The app is there for setting up and
+for the history.
 
 "Spotters" is a working name.
 
@@ -45,10 +45,16 @@ adb reverse tcp:8080 tcp:8080 && adb reverse tcp:9090 tcp:9090
 cd app && flutter run
 ```
 
-With one partner, the widget shows that streak large. With more, it lists as many
-partners as fit, whoever needs you today first. A refresh button asks for news at once. Otherwise Android asks about
-every 15 minutes, the most often it allows. iOS decides for itself, usually a few
-times an hour at most.
+The widget has three sizes. The square one has several faces, and a tap rolls to
+the next: the streak that needs you most, your week, all streaks and your month.
+The wide one shows your week beside three streaks. The large one adds this week's
+calendar, and what each streak is waiting for. An hourglass means that nobody can
+skip another day.
+
+The server works out what the widgets say, in
+[`server/lib/src/widget.dart`](server/lib/src/widget.dart), so both phones agree.
+Android asks for news about every 15 minutes, the most often it allows. iOS decides
+for itself, usually a few times an hour at most. Opening the app updates it at once.
 
 ## Connect it to Hevy
 

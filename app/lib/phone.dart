@@ -21,15 +21,15 @@ class Phone {
 
   static bool get _isIPhone => defaultTargetPlatform == TargetPlatform.iOS;
 
-  /// Restores the sign-in. [onLink] runs when the browser comes back to the app.
+  /// Restores the sign-in. [onLink] runs when the browser comes back to the app,
+  /// or when someone taps a part of the widget.
   Future<void> start(Api api, ValueChanged<Uri> onLink) async {
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'link') onLink(Uri.parse(call.arguments as String));
     });
     await _write('server', _server);
     api.token = await _read('token');
-    if (_isIPhone) return;
-    // Android can close the app while the browser is open.
+    // The app may have been closed until now.
     final link = await _channel.invokeMethod<String>('takeLink');
     if (link != null) onLink(Uri.parse(link));
   }

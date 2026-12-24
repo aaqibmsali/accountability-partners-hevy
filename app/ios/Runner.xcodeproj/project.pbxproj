@@ -12,13 +12,18 @@
 		1448EB8D1EA2E6A4D32A6359 /* SpottersWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7CB611BA1F3B8462C5927C41 /* SpottersWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
+		4E4859A1C1B20B2B97A574A6 /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FE1C833F7CA389709A003BF9 /* Figtree-Medium.ttf */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		833AB205AC27424BA8E284E0 /* Account.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C444DD9D8F0C9F7ED8F78BD /* Account.swift */; };
+		91A41C439C7589B1F733413C /* Figtree-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8F202BD94D7E35C5666075AF /* Figtree-SemiBold.ttf */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		BF7E1DAE349EB4E7DA5019D1 /* Figtree-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F89BAA7ABC4B247D571AE1D8 /* Figtree-Bold.ttf */; };
+		DB195C458D9C67491484837E /* Figtree-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 164E7F4A4EE1056F865EF3BC /* Figtree-Regular.ttf */; };
+		DC6594AAE8D513B37F38C8B4 /* StreakView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7990B39886286FAFE488D214 /* StreakView.swift */; };
 		DD0E630E6AC0027A7E3FD50C /* SpottersWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2971DD83AE88072D49D1CE87 /* SpottersWidget.swift */; };
 		E0CBE2D7F830784065532B04 /* Account.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C444DD9D8F0C9F7ED8F78BD /* Account.swift */; };
 		FBCC422F2A936203019A2B7D /* PhoneChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99A1F36749A284C164552284 /* PhoneChannel.swift */; };
@@ -68,6 +73,7 @@
 /* Begin PBXFileReference section */
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		164E7F4A4EE1056F865EF3BC /* Figtree-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Figtree-Regular.ttf"; path = "../../assets/fonts/Figtree-Regular.ttf"; sourceTree = "<group>"; };
 		255A22DB6399753ECC0B8AB5 /* SpottersWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = SpottersWidget.entitlements; sourceTree = "<group>"; };
 		2971DD83AE88072D49D1CE87 /* SpottersWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpottersWidget.swift; sourceTree = "<group>"; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
@@ -76,9 +82,11 @@
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
+		7990B39886286FAFE488D214 /* StreakView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StreakView.swift; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
 		7CB611BA1F3B8462C5927C41 /* SpottersWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SpottersWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		8C444DD9D8F0C9F7ED8F78BD /* Account.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Account.swift; sourceTree = "<group>"; };
+		8F202BD94D7E35C5666075AF /* Figtree-SemiBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Figtree-SemiBold.ttf"; path = "../../assets/fonts/Figtree-SemiBold.ttf"; sourceTree = "<group>"; };
 		91EFE4AAC9693E87CB673169 /* Runner.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
@@ -90,6 +98,8 @@
 		99A1F36749A284C164552284 /* PhoneChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhoneChannel.swift; sourceTree = "<group>"; };
 		A6B6E36F05B6194C46584D29 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		C8B34FB98A658C7223F1D298 /* RunnerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F89BAA7ABC4B247D571AE1D8 /* Figtree-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Figtree-Bold.ttf"; path = "../../assets/fonts/Figtree-Bold.ttf"; sourceTree = "<group>"; };
+		FE1C833F7CA389709A003BF9 /* Figtree-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Figtree-Medium.ttf"; path = "../../assets/fonts/Figtree-Medium.ttf"; sourceTree = "<group>"; };
 		FF680D8A699755598467ACB3 /* WidgetTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -152,6 +162,11 @@
 				2971DD83AE88072D49D1CE87 /* SpottersWidget.swift */,
 				A6B6E36F05B6194C46584D29 /* Info.plist */,
 				255A22DB6399753ECC0B8AB5 /* SpottersWidget.entitlements */,
+				7990B39886286FAFE488D214 /* StreakView.swift */,
+				164E7F4A4EE1056F865EF3BC /* Figtree-Regular.ttf */,
+				FE1C833F7CA389709A003BF9 /* Figtree-Medium.ttf */,
+				8F202BD94D7E35C5666075AF /* Figtree-SemiBold.ttf */,
+				F89BAA7ABC4B247D571AE1D8 /* Figtree-Bold.ttf */,
 			);
 			name = SpottersWidget;
 			path = SpottersWidget;
@@ -324,6 +339,10 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DB195C458D9C67491484837E /* Figtree-Regular.ttf in Resources */,
+				4E4859A1C1B20B2B97A574A6 /* Figtree-Medium.ttf in Resources */,
+				91A41C439C7589B1F733413C /* Figtree-SemiBold.ttf in Resources */,
+				BF7E1DAE349EB4E7DA5019D1 /* Figtree-Bold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -409,6 +428,7 @@
 				08072AFA3F5280F3A4D51936 /* Home.swift in Sources */,
 				DD0E630E6AC0027A7E3FD50C /* SpottersWidget.swift in Sources */,
 				E0CBE2D7F830784065532B04 /* Account.swift in Sources */,
+				DC6594AAE8D513B37F38C8B4 /* StreakView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

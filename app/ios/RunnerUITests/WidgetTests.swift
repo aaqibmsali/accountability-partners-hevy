@@ -19,9 +19,17 @@ final class WidgetTests: XCTestCase {
 
   func testWidget() {
     signInAndPair()
-    addWidget()
+    outside("record/add")
+    addWidget(size: 1)
+    find("2 of 3 days", in: homeScreen)
+    find("sam, 4 week streak", in: homeScreen)
+    sleep(3)
+    outside("stop")
+    outside("picture/widget")
     useWidget()
     addPartners()
+    useFaces()
+    useLarge()
     signOut()
   }
 
@@ -42,11 +50,11 @@ final class WidgetTests: XCTestCase {
     outside("picture/app-home")
   }
 
-  private func addWidget() {
+  /// The sizes are pages: small, medium, large.
+  private func addWidget(size: Int) {
     XCUIDevice.shared.press(.home)
     let icon = homeScreen.icons["Spotters"].firstMatch
     XCTAssertTrue(icon.waitForExistence(timeout: 20))
-    outside("record/add")
     icon.press(forDuration: 1.5)
     tap("Edit Home Screen", in: homeScreen)
     tap("Edit", in: homeScreen, exactly: true)
@@ -58,58 +66,88 @@ final class WidgetTests: XCTestCase {
     let result = homeScreen.collectionViews.cells.matching(says("Spotters")).firstMatch
     XCTAssertTrue(result.waitForExistence(timeout: 20))
     result.tap()
-    // The sizes are pages: small, medium, large.
     let add = homeScreen.buttons.matching(says("Add Widget")).firstMatch
     XCTAssertTrue(add.waitForExistence(timeout: 20))
-    outside("picture/gallery")
-    homeScreen.swipeLeft()
-    sleep(1)
+    for _ in 0..<size {
+      homeScreen.swipeLeft()
+      sleep(1)
+    }
+    outside("picture/gallery-\(size)")
     add.tap()
     tap("Done", in: homeScreen)
-    find("Train 1 more day", in: homeScreen)
-    sleep(3)
-    outside("stop")
-    outside("picture/widget")
   }
 
   private func useWidget() {
-    step("partner-trains", happens: "sam-trains", shows: "sam, 2/2")
-    step("both-done", happens: "alex-trains", shows: "You both made it this week")
-    find("5 week streak", in: homeScreen)
-    step("urgent", happens: "alex-is-late", shows: "Train today to keep the streak")
+    // On a Sunday sam's turn is shown as the last chance instead.
+    step("partner-trains", happens: "sam-trains", shows: ["Your turn", "no rest days left"])
+    step("both-done", happens: "alex-trains", shows: ["sam, 5 week streak, Both done this week"])
+    step("urgent", happens: "alex-is-late", shows: ["You have no rest days left"])
     outside("record/open")
     sleep(1)
-    find("Train today to keep the streak", in: homeScreen).tap()
+    find("You have no rest days left", in: homeScreen).tap()
     find("Partners", in: app)
     sleep(2)
     outside("stop")
     outside("picture/app")
   }
 
-  private func step(_ name: String, happens event: String, shows text: String) {
-    outside("record/\(name)")
-    sleep(1)
+  /// Opening the app is the quickest way to give the widget the latest news.
+  private func updateWidget() {
+    app.activate()
+    tap("Check for new workouts", in: app)
+    sleep(2)
+    XCUIDevice.shared.press(.home)
+  }
+
+  private func step(_ name: String, happens event: String, shows texts: [String]) {
     outside(event)
-    tap("Check for new workouts", in: homeScreen)
-    find(text, in: homeScreen)
-    sleep(4)
+    outside("record/\(name)")
+    updateWidget()
+    let shown = NSCompoundPredicate(orPredicateWithSubpredicates: texts.map { says($0) })
+    XCTAssertTrue(
+      homeScreen.descendants(matching: .any).matching(shown).firstMatch
+        .waitForExistence(timeout: 60), "Not on the widget: \(texts)")
+    sleep(3)
     outside("stop")
     outside("picture/\(name)")
   }
 
   private func addPartners() {
     outside("two-more-join")
-    tap("Check for new workouts", in: app)
-    find("max", in: app)
-    sleep(1)
-    outside("picture/app-partners")
-    XCUIDevice.shared.press(.home)
-    tap("Check for new workouts", in: homeScreen)
-    find("max, 1/1", in: homeScreen)
-    find("jo, 3/4, 2 week streak", in: homeScreen)
+    updateWidget()
+    find("max, New", in: homeScreen)
+    find("jo, 2 week streak", in: homeScreen)
     sleep(2)
     outside("picture/partners")
-    app.activate()
+  }
+
+  /// The square widget: every tap rolls to the next face.
+  private func useFaces() {
+    addWidget(size: 0)
+    outside("record/faces")
+    let month = Date.now.formatted(.dateTime.month(.wide))
+    let faces = ["sam, 4 week streak", "2 of 3 days", "jo, 2 week streak", "\(month), "]
+    for (index, face) in (faces + faces.prefix(1)).enumerated() {
+      let button = homeScreen.buttons.matching(says(face)).firstMatch
+      XCTAssertTrue(button.waitForExistence(timeout: 60), "No face with: \(face)")
+      sleep(2)
+      if index < faces.count {
+        outside("picture/small-\(index + 1)")
+        button.tap()
+      }
+    }
+    outside("stop")
+  }
+
+  private func useLarge() {
+    addWidget(size: 2)
+    let invite = homeScreen.descendants(matching: .any)
+      .matching(says("+ Invite a friend", exactly: true)).firstMatch
+    XCTAssertTrue(invite.waitForExistence(timeout: 60))
+    sleep(2)
+    outside("picture/large")
+    invite.tap()
+    tap("Close", in: app)
   }
 
   private func signOut() {

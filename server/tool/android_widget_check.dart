@@ -23,6 +23,7 @@ Future<void> main(List<String> arguments) async {
     await _useWidget(story);
     await _makeSmall();
     await _addPartners(story);
+    await _makeLarge();
     await _signOut();
   } catch (_) {
     await _screenshot('failed');
@@ -81,49 +82,44 @@ Future<void> _addWidget() => _record('add', () async {
   await _tap('Add( automatically| to home screen)?');
   await _pause(1);
   await _shell('input keyevent KEYCODE_HOME');
-  await _find('sam');
-  await _find('Train 1 more day.*');
+  await _find('2 of 3 days, .*sam, 4 week streak.*');
   await _pause(4);
   await _screenshot('widget');
 });
 
 Future<void> _useWidget(Story story) async {
+  await story.samTrains();
   await _record('partner-trains', () async {
-    await _pause(2);
-    await story.samTrains();
-    await _tap('Check for new workouts');
-    await _find('2/2');
-    await _pause(4);
+    await _updateWidget();
+    // On a Sunday the second one is true too.
+    await _find('.*(They\'re done. Your turn|You have no rest days left)');
+    await _pause(3);
   });
   await _screenshot('partner-done');
 
+  await story.alexTrains();
   await _record('both-done', () async {
-    await _pause(2);
-    await story.alexTrains();
-    await _tap('Check for new workouts');
-    await _find('3/3');
-    await _find('5');
-    await _find('You both made it this week');
-    await _pause(4);
+    await _updateWidget();
+    await _find('3 of 3 days, .*sam, 5 week streak, Both done this week');
+    await _pause(3);
   });
   await _screenshot('both-done');
 
   await story.alexIsLate();
   await _record('urgent', () async {
-    await _pause(2);
-    await _tap('Check for new workouts');
-    await _find('Train today to keep the streak');
-    await _pause(4);
+    await _updateWidget();
+    await _find('.*sam, 4 week streak, You have no rest days left');
+    await _pause(3);
   });
   await _screenshot('urgent');
 
   await _record('open', () async {
     await _pause(1);
-    await _tap('Train today to keep the streak');
+    await _tap('.*You have no rest days left');
     await _find('Partners');
     await _pause(2);
     await _tap('.*sam.*');
-    await _pause(4);
+    await _pause(3);
   });
   await _screenshot('app');
   await _shell('input keyevent KEYCODE_HOME');
@@ -132,58 +128,99 @@ Future<void> _useWidget(Story story) async {
   if (!jobs.contains(_app)) throw 'The widget has no background updates.';
 }
 
-/// Drags the widget's right edge until only the small layout fits.
-Future<void> _makeSmall() async {
-  final streak = await _find('week streak');
-  final (x, y) = streak.center;
+/// Opening the app is the quickest way to give the widget the latest news.
+Future<void> _updateWidget() async {
+  await _openApp();
+  await _tap('Check for new workouts');
+  await _pause(2);
+  await _shell('input keyevent KEYCODE_HOME');
+}
+
+Future<void> _openApp() async {
+  await _shell('am start -n $_app/.MainActivity');
+  await _pause(2);
+  if (!(await _screen()).contains('Account')) {
+    await _shell('input keyevent KEYCODE_BACK');
+  }
+  await _find('Account');
+}
+
+/// Holds the widget, and then drags one of its edges.
+Future<void> _resize(
+  String description, {
+  (int, int) Function(_Node)? from,
+  required (int, int) Function(_Node) to,
+}) async {
+  final widget = await _find(description);
+  final (x, y) = widget.center;
   await _shell('input swipe $x $y $x $y 1500');
   await _pause(2);
   await _screenshot('resize');
-  final size = RegExp(r'(\d+)x(\d+)').firstMatch(await _shell('wm size'))!;
-  final width = int.parse(size[1]!);
-  final reminder = await _find('Train today to keep the streak');
-  final middle = (streak.center.$2 + reminder.center.$2) ~/ 2;
-  await _shell('input swipe ${width - 45} $middle ${width ~/ 2} $middle 1500');
+  final (fromX, fromY) = (from ?? (w) => (w.right, w.center.$2))(widget);
+  final (toX, toY) = to(widget);
+  await _shell('input swipe $fromX $fromY $toX $toY 1500');
   await _pause(1);
   await _shell('input keyevent KEYCODE_HOME');
-  await _pause(1);
+  await _pause(2);
+}
+
+/// Narrows the widget until it is the square one, and taps through its faces.
+Future<void> _makeSmall() async {
+  await _resize(
+    '.*You have no rest days left',
+    to: (widget) => (widget.center.$1, widget.center.$2),
+  );
+  await _find('sam, 4 week streak, You have no rest days left');
   await _screenshot('small');
 }
 
-/// The widget is still small here. A new one shows everyone's days.
 Future<void> _addPartners(Story story) async {
   await story.twoMoreJoin();
-  await _shell('am start -n $_app/.MainActivity');
-  await _pause(2);
-  if (!(await _screen()).contains('Account')) {
-    await _shell('input keyevent KEYCODE_BACK');
-  }
-  await _tap('Check for new workouts');
-  await _find('.*max.*');
-  await _screenshot('app-partners');
-  await _shell('input keyevent KEYCODE_HOME');
-  await _find('max');
-  await _screenshot('small-partners');
+  await _updateWidget();
+  await _screenshot('small-1');
+  await _record('faces', () async {
+    await _pause(1);
+    for (final (index, face) in [
+      '2 of 3 days, .*',
+      'sam, .*max, .*jo, .*',
+      '[A-Z][a-z]+, [0-9]+ days?',
+      'sam, 4 week streak, [^,]*',
+    ].indexed) {
+      await _tap('(sam, .*|2 of 3 days, .*|[A-Z][a-z]+, [0-9]+ days?)');
+      await _find(face);
+      await _pause(1);
+      if (index < 3) await _screenshot('small-${index + 2}');
+    }
+  });
 
-  // Back to the full width.
-  final (x, y) = (await _find('max')).center;
-  await _shell('input swipe $x $y $x $y 1500');
-  await _pause(2);
-  final size = RegExp(r'(\d+)x(\d+)').firstMatch(await _shell('wm size'))!;
-  final width = int.parse(size[1]!);
-  await _shell('input swipe ${width ~/ 2 - 45} $y ${width - 45} $y 1500');
-  await _pause(1);
-  await _shell('input keyevent KEYCODE_HOME');
-  await _pause(1);
+  await _resize(
+    'sam, 4 week streak, [^,]*',
+    to: (widget) => (widget.right * 2, widget.center.$2),
+  );
+  await _find('2 of 3 days, .*sam, .*max, new, .*jo, 2 week streak, .*');
   await _screenshot('partners');
 }
 
+/// Makes the widget taller, and opens a partner and an invite from it.
+Future<void> _makeLarge() async {
+  await _resize(
+    '2 of 3 days, .*',
+    from: (widget) => (widget.center.$1, widget.bottom),
+    to: (widget) =>
+        (widget.center.$1, widget.bottom + widget.bottom - widget.top),
+  );
+  await _find('Invite a friend');
+  await _screenshot('large');
+  await _tap('jo, 2 week streak, .*');
+  await _find('Stop training with jo');
+  await _shell('input keyevent KEYCODE_HOME');
+  await _tap('Invite a friend');
+  await _find('http://localhost:8080/invite/.*');
+  await _tap('Close');
+}
+
 Future<void> _signOut() async {
-  await _shell('am start -n $_app/.MainActivity');
-  await _pause(2);
-  if (!(await _screen()).contains('Account')) {
-    await _shell('input keyevent KEYCODE_BACK');
-  }
+  await _openApp();
   await _tap('Account');
   await _tap('Sign out');
   await _find('Connect with Hevy');

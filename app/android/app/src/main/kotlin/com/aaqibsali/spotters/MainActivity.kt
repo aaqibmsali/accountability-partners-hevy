@@ -10,12 +10,12 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
 
-    /** A sign-in link that arrived before Flutter was ready for it. */
+    /** From the browser or the widget, before Flutter was ready for it. */
     private var waitingLink: String? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        waitingLink = signInLink(intent)
+        waitingLink = link(intent)
         val account = Account(applicationContext)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "spotters").apply {
             setMethodCallHandler { call, result ->
@@ -47,12 +47,14 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        val link = signInLink(intent) ?: return
+        val link = link(intent) ?: return
         channel?.invokeMethod("link", link)
     }
 
-    private fun signInLink(intent: Intent?): String? =
-        intent?.data?.takeIf { it.scheme == "spotters" }?.toString()
+    /** Android repeats the last link when the app is opened from the recent apps. */
+    private fun link(intent: Intent?): String? = intent
+        ?.takeIf { it.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 }
+        ?.data?.takeIf { it.scheme == "spotters" }?.toString()
 
     private fun widget() = ComponentName(this, StreakWidget::class.java)
 

@@ -57,7 +57,7 @@ class HomePage extends StatelessWidget {
     }
   }
 
-  Future<void> _invite(BuildContext context) async {
+  Future<void> invite(BuildContext context) async {
     String? url;
     await _try(context, () async => url = await api.createInvite());
     if (url == null || !context.mounted) return;
@@ -143,7 +143,7 @@ class HomePage extends StatelessWidget {
     if (await _try(context, api.deleteAccount)) onSignedOut();
   }
 
-  void _openPair(BuildContext context, Pair pair) {
+  void openPair(BuildContext context, Pair pair) {
     Navigator.push(
       context,
       MaterialPageRoute<void>(
@@ -258,7 +258,7 @@ class HomePage extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             FilledButton(
-              onPressed: () => _invite(context),
+              onPressed: () => invite(context),
               child: const Text('Invite a partner'),
             ),
           ] else ...[
@@ -268,7 +268,7 @@ class HomePage extends StatelessWidget {
               children: [
                 const Text('Partners', style: sectionTitle),
                 TextButton.icon(
-                  onPressed: () => _invite(context),
+                  onPressed: () => invite(context),
                   icon: const Icon(Icons.add, size: 20),
                   label: const Text('Invite a partner'),
                 ),
@@ -279,7 +279,7 @@ class HomePage extends StatelessWidget {
               PairCard(
                 pair: pair,
                 today: home.today,
-                onTap: () => _openPair(context, pair),
+                onTap: () => openPair(context, pair),
               ),
           ],
         ],

@@ -495,12 +495,10 @@ void main() {
         headers: {'authorization': 'Bearer ${session['token']}'},
       );
       final home = jsonDecode(await response.readAsString());
-      final pair = pairIn(home as Map<String, dynamic>);
-      expect(pair['reminder'], {
-        'text': 'Train 2 more days by Sunday',
-        'urgent': false,
-      });
-      expect(((pair['thisWeek'] as Map)['me'] as Map)['goal'], 3);
+      final widget = (home as Map<String, dynamic>)['widget'] as Map;
+      expect(widget['headline'], '2 more days to go');
+      expect(widget['goal'], 3);
+      expect(((widget['pairs'] as List).single as Map)['state'], 'open');
 
       // The code only works once.
       await phone.json('POST', '/api/app-session', body: body, status: 400);

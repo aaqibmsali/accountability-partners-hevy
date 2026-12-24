@@ -5,6 +5,9 @@ import WidgetKit
 /// The iPhone side of `lib/phone.dart`.
 final class PhoneChannel: NSObject, ASWebAuthenticationPresentationContextProviding {
   private let channel: FlutterMethodChannel
+  /// Tapped on the widget, before Flutter was ready for it.
+  private static var waitingLink: String?
+  private static weak var current: PhoneChannel?
   private var session: ASWebAuthenticationSession?
 
   init(messenger: FlutterBinaryMessenger) {
@@ -12,6 +15,18 @@ final class PhoneChannel: NSObject, ASWebAuthenticationPresentationContextProvid
     super.init()
     channel.setMethodCallHandler { [weak self] call, result in
       self?.handle(call, result)
+    }
+    Self.current = self
+  }
+
+  /// A tap on a part of the widget.
+  static func open(_ link: URL) {
+    waitingLink = link.absoluteString
+    current?.channel.invokeMethod("link", arguments: link.absoluteString) { answer in
+      // Flutter answers once it listens. Until then it asks for the link itself.
+      if !(answer is FlutterError), (answer as? NSObject) != FlutterMethodNotImplemented {
+        waitingLink = nil
+      }
     }
   }
 
@@ -27,6 +42,9 @@ final class PhoneChannel: NSObject, ASWebAuthenticationPresentationContextProvid
       } catch {
         result(FlutterError(code: "write", message: error.localizedDescription, details: nil))
       }
+    case "takeLink":
+      result(Self.waitingLink)
+      Self.waitingLink = nil
     case "signIn":
       signIn(URL(string: arguments["url"] as! String)!, result)
     case "updateWidget":

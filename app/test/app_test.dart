@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter/services.dart' show MethodCall, MethodChannel;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -265,6 +265,7 @@ void main() {
             401,
             {'error': 'Connect with Hevy first.'},
           ),
+          '/api/invites' => (200, {'url': 'https://app.test/invite/new'}),
           '/api/home' => (
             200,
             homeJson(
@@ -309,6 +310,28 @@ void main() {
     testWidgets('says so when signing in failed', (tester) async {
       await startPhone(tester, link: 'spotters://signed-in?failed=1');
       expect(find.textContaining('Hevy didn\'t connect'), findsOneWidget);
+    });
+
+    testWidgets('opens what was tapped on the widget', (tester) async {
+      await startPhone(tester, token: 't1', link: 'spotters://pair/1');
+      expect(find.text('Stop training with sam'), findsOneWidget);
+
+      // Once more, with the app already open.
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        channel.name,
+        channel.codec.encodeMethodCall(
+          const MethodCall('link', 'spotters://invite'),
+        ),
+        null,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Stop training with sam'), findsNothing);
+      expect(find.text('Send this link to your partner'), findsOneWidget);
+    });
+
+    testWidgets('ignores a widget link when signed out', (tester) async {
+      await startPhone(tester, link: 'spotters://pair/1');
+      expect(find.text('Connect with Hevy'), findsOneWidget);
     });
 
     testWidgets('offers the widget', (tester) async {
