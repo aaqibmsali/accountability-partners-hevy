@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from 'react'
+import { Grew } from './Grew.tsx'
 import { Phone } from './Phone.tsx'
 import { Snap } from './Snap.tsx'
 import { Together } from './Together.tsx'
 import { Widget, type Size } from './Widget.tsx'
-import { dayNumber, getStreak, getWeek } from './lib/streaks.ts'
+import { dayNumber, getStreak, getWeek, type Streak } from './lib/streaks.ts'
 import { demoFriends, demoNewFriend, demoNow, demoYou, samplePhoto } from './lib/demo.ts'
 
 // Outline icons for the mock profile screen around the widget.
@@ -30,6 +31,7 @@ export default function Demo() {
   const [friends, setFriends] = useState(() => demoFriends(now))
   const [notice, setNotice] = useState('')
   const [open, setOpen] = useState<string>()
+  const [grew, setGrew] = useState<Streak[]>([])
   const [snapping, setSnapping] = useState(false)
   const invite = useRef<HTMLDialogElement>(null)
   const me = useMemo(() => getWeek(you, now), [you])
@@ -48,6 +50,7 @@ export default function Demo() {
     const kept = friends.map(f => getStreak(week, f, now)).filter(s => s.state === 'kept')
     setYou(next)
     setSnapping(true)
+    setGrew(kept)
     setNotice(['Workout logged.', ...kept.map(s => `You and ${s.them.member.name} are now at ${s.weeks} weeks.`)].join(' '))
   }
   const share = (src: string) => {
@@ -99,6 +102,8 @@ export default function Demo() {
     {opened && <Together key={open} streak={opened} now={now} onClose={() => setOpen(undefined)} onNudge={async () => "Nudges aren't sent in this preview."} />}
 
     {snapping && <Snap workout="Upper B" sample={samplePhoto} onShare={share} onClose={() => setSnapping(false)} />}
+
+    {!snapping && grew.length > 0 && <Grew streaks={grew} onClose={() => setGrew([])} />}
 
     <dialog ref={invite} aria-labelledby="invite-title">
       <h2 id="invite-title">Invite a friend</h2>

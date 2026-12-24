@@ -61,6 +61,7 @@ In the demo, add `?widget=small`, `?widget=medium` or `?widget=large` to show on
 - `src/lib/demo.ts`: the sample group
 - `src/Widget.tsx`: the widget in three sizes
 - `src/SmallWidget.tsx`: the square widget and its rolling faces
+- `src/Grew.tsx`: the moment a streak grows, shown once on each device
 - `src/Together.tsx`: one shared streak up close
 - `src/Snap.tsx`, `src/Print.tsx` and `src/lib/photos.ts`: the instant photo
 - `public/photos/`: sample photos, rendered in Blender for this project

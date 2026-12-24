@@ -40,6 +40,7 @@ button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; bord
 .page { max-width: 412px; margin: 0 auto; padding: 28px 12px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
 .page > * { min-width: 0; }
 .top { display: grid; gap: 6px; }
+.top p { text-wrap: pretty; }
 .try { display: grid; gap: 8px; }
 .try .primary { margin-top: 4px; }
 .notice { min-height: 20px; color: var(--done); }
@@ -103,10 +104,10 @@ button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; bord
 .medium .dots { gap: 4px; }
 .medium .dot { width: 10px; height: 10px; }
 
-.large header { display: flex; justify-content: space-between; align-items: center; padding: 6px 14px 0; }
+.large header { min-height: 50px; display: flex; justify-content: space-between; align-items: center; padding: 6px 14px 0; }
 .large .mine { display: grid; gap: 14px; padding: 6px 14px 16px; border-bottom: 1px solid var(--line); }
 .mine-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; }
-.large h3 { padding: 14px 14px 0; }
+.large h3 { padding: 14px 14px 8px; }
 dialog { width: min(388px, calc(100vw - 32px)); padding: 20px; border: 0; border-radius: 14px; background: var(--panel); color: inherit; }
 dialog[open] { display: grid; gap: 12px; }
 dialog::backdrop { background: rgb(0 0 0 / .7); }
@@ -220,8 +221,33 @@ a { color: #3da5ff; }
 .top h1 { overflow-wrap: anywhere; }
 .danger { color: #ff6b61; }
 .leave { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.leave button { scroll-margin-bottom: 20px; }
 .leave p { grid-column: 1 / -1; text-align: center; text-wrap: balance; }
-.none-yet { padding: 4px 14px 20px; }
+.none-yet { display: grid; justify-items: center; gap: 4px; padding: 24px 14px 14px; text-align: center; }
+.none-yet .avatar { width: 64px; height: 64px; }
+.none-yet b { margin-top: 10px; font-size: 17px; font-weight: 600; }
+.none-yet .primary { margin-top: 16px; }
+.open-spot { background: var(--panel); color: var(--muted); font-size: 24px; font-weight: 600; }
+.none-yet .open-spot { border: 2px dashed #6a6a70; }
+
+/* The moment a streak grows */
+.grew[open] { justify-items: center; gap: 10px; padding-top: 32px; text-align: center; }
+.grew h2 { font-size: 20px; text-wrap: balance; overflow-wrap: anywhere; }
+.grew .faces-pair .avatar { width: 84px; height: 84px; border-width: 4px; }
+.grew .faces-pair .avatar + .avatar { margin-left: -18px; }
+.grew .primary { margin-top: 14px; }
+.grew ul { width: 100%; margin: 6px 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.grew li { display: flex; align-items: center; gap: 12px; text-align: left; }
+.grew li .name { flex: 1; }
+.roll { display: flex; align-items: center; gap: 6px; font-size: 72px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.roll .flame { margin-top: 8px; width: 60px; height: 60px; animation: flare .7s .75s cubic-bezier(.2, .8, .2, 1) both; transform-origin: 50% 90%; }
+.wheel { height: 1em; overflow: hidden; }
+.wheel > span { display: grid; animation: roll .8s .35s cubic-bezier(.3, 0, .1, 1) both; }
+.wheel i { height: 1em; font-style: normal; text-align: right; }
+.grew li .roll { font-size: 24px; }
+.grew li .flame { margin-top: 0; width: 24px; height: 24px; }
+@keyframes roll { from { transform: none; } to { transform: translateY(-50%); } }
+@keyframes flare { 0%, 100% { transform: none; } 40% { transform: scale(1.22); } }
 .shares { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; color: var(--muted); }
 .shares b, .check b { color: var(--text); font-weight: 600; }
 .foot { display: grid; gap: 6px; font-size: 14px; }
@@ -289,4 +315,4 @@ a { color: #3da5ff; }
 @media (max-width: 413px) { .phone { zoom: .92; } }
 @media (max-width: 383px) { .phone { zoom: .86; } }
 @media (max-width: 359px) { .phone { zoom: .75; } }
-@media (prefers-reduced-motion: reduce) { .pager { transition: none; } .developing img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .pager { transition: none; } .developing img, .roll .flame { animation: none; } .wheel > span { animation: none; transform: translateY(-50%); } }

@@ -58,7 +58,7 @@ export function Widget({ size, me, streaks, now, onSnap, onInvite, onOpen }: Pro
   return <section className="widget large" aria-labelledby="widget-title">
     <header>
       <h2 id="widget-title">Partners</h2>
-      {onInvite && <button type="button" className="link" onClick={onInvite}><span aria-hidden="true">+</span> Invite a friend</button>}
+      {onInvite && streaks.length > 0 && <button type="button" className="link" onClick={onInvite}><span aria-hidden="true">+</span> Invite a friend</button>}
     </header>
     <div className="mine">
       <div className="mine-top">{progress}<p className="muted">{myPart(me, streaks)}</p></div>
@@ -67,7 +67,12 @@ export function Widget({ size, me, streaks, now, onSnap, onInvite, onOpen }: Pro
         ? <p className="shared"><img src={me.member.photo!.src} alt="" width={480} height={480} />Your photo is with your partners for 24 hours</p>
         : <button type="button" className="secondary snap-button" onClick={onSnap}><CameraIcon />Add today's photo</button>)}
     </div>
-    <h3>Your streaks</h3>
-    {streaks.length ? <Streaks streaks={sorted} now={now} onOpen={onOpen} /> : <p className="none-yet muted">Invite a friend to start your first streak.</p>}
+    {streaks.length > 0 && <h3>Your streaks</h3>}
+    {streaks.length ? <Streaks streaks={sorted} now={now} onOpen={onOpen} /> : <div className="none-yet">
+      <div className="faces-pair"><Avatar of={me.member} /><span className="avatar open-spot" aria-hidden="true">?</span></div>
+      <b>Who keeps you going?</b>
+      <p className="muted">Pick a friend to keep your first streak with.</p>
+      {onInvite && <button type="button" className="primary" onClick={onInvite}>Invite a friend</button>}
+    </div>}
   </section>
 }

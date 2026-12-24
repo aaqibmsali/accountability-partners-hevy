@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Grew } from './Grew.tsx'
 import { Together } from './Together.tsx'
 import { Widget } from './Widget.tsx'
 import { Avatar } from './parts.tsx'
 import { demoFriends, demoNow, demoYou } from './lib/demo.ts'
-import { getStreak, getWeek, type Friend, type Member } from './lib/streaks.ts'
+import { takeGrown } from './lib/seen.ts'
+import { getStreak, getWeek, type Friend, type Member, type Streak } from './lib/streaks.ts'
 
 type State = { configured: boolean; me: Member | null; friends: Friend[]; isSetUp?: boolean; sharePhotos?: boolean; disconnected?: boolean }
 type Invite = { name: string; avatar: string | null; own: boolean }
@@ -61,9 +63,10 @@ function Welcome({ configured, invite, problem }: { configured: boolean; invite?
       <p className="muted">A workout streak you keep with a friend. You both hit your weekly goal, it grows. One of you doesn't, it ends.</p>
     </header>
     {(problem || loginProblem) && <p className="error" role="alert">{problem || loginProblem}</p>}
-    <Shares />
-    {configured ? <a className="primary button" href={loginLink}>Log in with Hevy</a> : <p className="error">Hevy login isn't set up yet. You can still try the demo.</p>}
     {!invite && <div className="sample" aria-hidden="true" inert><Widget size="large" me={sampleMe} streaks={sampleStreaks} now={sampleNow} /></div>}
+    {invite && <Shares />}
+    {configured ? <a className="primary button" href={loginLink}>Log in with Hevy</a> : <p className="error">Hevy login isn't set up yet. You can still try the demo.</p>}
+    {!invite && <Shares />}
     <Footer />
   </main>
 }
@@ -178,6 +181,7 @@ export default function Live() {
   const [offline, setOffline] = useState(false)
   const [open, setOpen] = useState<string>()
   const [sheet, setSheet] = useState<'invite' | 'settings'>()
+  const [grew, setGrew] = useState<Streak[]>([])
   const [now, setNow] = useState(() => new Date())
 
   const load = useCallback(async () => {
@@ -195,6 +199,12 @@ export default function Live() {
   const me = useMemo(() => state?.me && getWeek(state.me, now), [state, now])
   const streaks = useMemo(() => me ? state!.friends.map(f => getStreak(me, f, now)) : [], [me, state, now])
 
+  useEffect(() => {
+    if (!state?.isSetUp || state.disconnected) return
+    const grown = takeGrown(streaks)
+    if (grown.length) setGrew(grown)
+  }, [state, streaks])
+
   if (!state || (joinCode && !invite && !inviteProblem))
     return <main className="page"><p className={offline ? 'error' : 'muted'} role="status">{offline ? "Can't reach the app. Check your connection." : 'Loading…'}</p></main>
   if (!me || state.disconnected) return <Welcome configured={state.configured} invite={invite} problem={inviteProblem || (state.disconnected ? 'Hevy is disconnected. Log in again to keep your streaks.' : '')} />
@@ -210,6 +220,7 @@ export default function Live() {
     <Footer><button type="button" className="link" onClick={() => setSheet('settings')}>Settings</button></Footer>
     {opened && <Together key={open} streak={opened} now={now} onClose={() => setOpen(undefined)} onNudge={nudge}
       onLeave={async () => { await call('/api/leave', { id: open }); setOpen(undefined); await load() }} />}
+    {!opened && !sheet && grew.length > 0 && <Grew streaks={grew} onClose={() => setGrew([])} />}
     {sheet === 'invite' && <InviteSheet onClose={() => { setSheet(undefined); load() }} />}
     {sheet === 'settings' && <Settings state={state} onSaved={load} onClose={() => setSheet(undefined)} />}
   </main>

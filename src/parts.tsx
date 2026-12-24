@@ -14,7 +14,7 @@ export function Avatar({ of, ring = false }: { of: Member; ring?: boolean }) {
   </span>
 }
 
-function Flame() {
+export function Flame() {
   return <svg className="flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-2.2 1-3.8 2.2-5 .3 1.6 1 2.6 2 3C10 8.5 10.5 5 12 2Z" /></svg>
 }
 
@@ -39,7 +39,7 @@ export function status({ me, them, state }: Streak): string {
     case 'kept': return 'Both done this week'
     case 'your-turn': return "They're done. Your turn"
     case 'their-turn': return `Needs ${plural(them.needed, 'more day')}`
-    case 'open': return `They need ${plural(them.needed, 'day')}, you need ${me.needed}`
+    case 'open': return me.needed === them.needed ? `You both need ${plural(me.needed, 'more day')}` : `You need ${plural(me.needed, 'day')}, they need ${them.needed}`
     case 'expiring': return me.status === 'at-risk' ? 'You have no rest days left' : 'No rest days left'
     case 'paused': return 'Needs to reconnect Hevy'
     case 'ended': return 'Start again on Monday'
