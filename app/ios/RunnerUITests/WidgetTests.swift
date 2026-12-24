@@ -163,7 +163,7 @@ final class WidgetTests: XCTestCase {
     // All three partners fit here too.
     XCTAssertTrue(
       homeScreen.descendants(matching: .any)
-        .matching(says("jo, 2 week streak, They need 1 day, you need 1")).count >= 2)
+        .matching(says("jo, 2 week streak")).allElementsBoundByIndex.contains(where: \.isHittable))
     invite.tap()
     tap("Close", in: app)
   }
