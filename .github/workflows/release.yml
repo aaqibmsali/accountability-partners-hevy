@@ -1,0 +1,83 @@
+# Sends a build to TestFlight and puts an Android download on the releases page.
+# Start it by hand: Actions > Release > Run workflow. The README lists the
+# settings that it needs.
+name: Release
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SERVER_URL: ${{ vars.SERVER_URL }}
+
+jobs:
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          cache: true
+      - name: Build and upload
+        working-directory: app
+        env:
+          TEAM: ${{ vars.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          KEY: ${{ secrets.APPLE_API_KEY }}
+        run: |
+          : "${SERVER_URL:?Set the SERVER_URL variable}" "${TEAM:?Set the APPLE_TEAM_ID variable}"
+          key="$RUNNER_TEMP/key.p8"
+          (umask 077 && printf '%s\n' "$KEY" > "$key")
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$key"
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          flutter build ios --release --config-only \
+            --build-number "$GITHUB_RUN_NUMBER" --dart-define "SERVER_URL=$SERVER_URL"
+          xcodebuild archive -quiet -workspace ios/Runner.xcworkspace -scheme Runner \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            "DEVELOPMENT_TEAM=$TEAM" "${auth[@]}"
+          plutil -create xml1 "$RUNNER_TEMP/export.plist"
+          plutil -insert method -string app-store-connect "$RUNNER_TEMP/export.plist"
+          plutil -insert destination -string upload "$RUNNER_TEMP/export.plist"
+          plutil -insert teamID -string "$TEAM" "$RUNNER_TEMP/export.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" "${auth[@]}"
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          cache: true
+      - name: Build
+        working-directory: app
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.p12
+        run: |
+          : "${SERVER_URL:?Set the SERVER_URL variable}" "${KEYSTORE:?Set the ANDROID_KEYSTORE secret}"
+          (umask 077 && printf '%s' "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_FILE")
+          flutter build apk --release \
+            --build-number "$GITHUB_RUN_NUMBER" --dart-define "SERVER_URL=$SERVER_URL"
+          mv build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/spotters.apk"
+      - name: Publish the download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/spotters.apk" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Android build $GITHUB_RUN_NUMBER" \
+            --notes "Download spotters.apk on an Android phone and open it."

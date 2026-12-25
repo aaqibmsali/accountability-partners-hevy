@@ -1,0 +1,63 @@
+# Builds the iPhone app and tries the home screen widget on a simulator.
+name: iPhone
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  widget:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      APP_URL: http://localhost:8080
+      DATABASE_URL: postgresql://runner@localhost/postgres?sslmode=disable
+      HEVY_CLIENT_ID: fake-client
+      HEVY_CLIENT_SECRET: fake-secret
+      HEVY_AUTH_BASE: http://localhost:9090
+      HEVY_API_BASE: http://localhost:9090
+      # Only for this test. Real ones come from: openssl rand -base64 32
+      TOKEN_KEY: bG9jYWwtZGV2ZWxvcG1lbnQta2V5LTMyLWJ5dGVzISE=
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          cache: true
+      - name: Build the app and the test
+        working-directory: app
+        run: |
+          xcodebuild -version
+          flutter build ios --simulator --debug --config-only
+          xcodebuild build-for-testing -quiet -workspace ios/Runner.xcworkspace -scheme Runner \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath ../build/ios ARCHS=arm64
+      - name: Start the server
+        run: |
+          brew install --quiet postgresql@17
+          brew services start postgresql@17
+          cd server
+          dart pub get
+          for i in $(seq 30); do "$(brew --prefix postgresql@17)/bin/pg_isready" && break; sleep 1; done
+          nohup dart run bin/server.dart > "$RUNNER_TEMP/server.log" 2>&1 &
+      - name: Try the widget
+        run: |
+          phone=$(xcrun simctl list devices available --json | jq -r \
+            '[.devices | to_entries | sort_by(.key) | reverse[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPhone [0-9]+ Pro$"))][0].udid')
+          xcrun simctl bootstatus "$phone" -b
+          xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100
+          cd server && dart run tool/ios_widget_check.dart "$phone" "$RUNNER_TEMP/widget"
+      - name: Show what the server said
+        if: failure()
+        run: cat "$RUNNER_TEMP/server.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-widget
+          path: ${{ runner.temp }}/widget
