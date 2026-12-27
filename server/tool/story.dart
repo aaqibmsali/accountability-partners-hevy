@@ -80,7 +80,13 @@ class Story {
     for (final day in _earlier.take(2)) {
       _hevy.logWorkout('alex', day);
     }
-    for (final (name, goal, weeks) in [('jo', 4, 2), ('max', 1, 0)]) {
+    // Jo has three days with today. On a weekend a fourth could be too late, and
+    // then jo's streak would be over or about to end.
+    final weekend = DateTime.now().toUtc().weekday > DateTime.friday;
+    for (final (name, goal, weeks) in [
+      ('jo', weekend ? 3 : 4, 2),
+      ('max', 1, 0),
+    ]) {
       await _database.execute(
         "insert into invites values ('invite-for-$name', 'id-alex', "
         "now() + interval '1 day')",

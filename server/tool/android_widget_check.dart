@@ -194,7 +194,8 @@ Future<void> _addPartners(Story story) async {
     await _pause(1);
     for (final (index, face) in [
       '2 of 3 days, .*',
-      'sam, .*max, .*jo, .*',
+      // The order of the other two depends on the day of the week.
+      'sam, (?=.*max, ).*jo, .*',
       '[A-Z][a-z]+, [0-9]+ days?',
       'sam, 4 week streak, [^,]*',
     ].indexed) {
@@ -209,7 +210,7 @@ Future<void> _addPartners(Story story) async {
     'sam, 4 week streak, [^,]*',
     to: (widget) => (widget.right * 2, widget.center.$2),
   );
-  await _find('2 of 3 days, .*sam, .*max, new, .*jo, 2 week streak, .*');
+  await _find('2 of 3 days, .*sam, (?=.*max, new, ).*jo, 2 week streak, .*');
   await _screenshot('partners');
 }
 
