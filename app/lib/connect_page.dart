@@ -23,7 +23,7 @@ class ConnectPage extends StatelessWidget {
     return Scaffold(
       body: PageBody(
         children: [
-          const Text('Spotters', style: pageTitle),
+          const Text('Gym Partners', style: pageTitle),
           const SizedBox(height: 72),
           Text(
             from == null

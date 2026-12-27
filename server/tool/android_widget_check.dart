@@ -237,7 +237,7 @@ Future<void> _signOut() async {
   await _tap('Sign out');
   await _find('Connect with Hevy');
   await _goHome();
-  await _find('Open Spotters to connect Hevy');
+  await _find('Open Gym Partners to connect Hevy');
   await _screenshot('signed-out');
 }
 

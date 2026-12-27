@@ -244,14 +244,14 @@ Response _openApp(Map<String, String> query) {
     ).toString(),
   );
   return Response.ok(
-    '<!doctype html><html lang="en"><head><title>Spotters</title>'
+    '<!doctype html><html lang="en"><head><title>Gym Partners</title>'
     '<meta name="viewport" content="width=device-width">'
     '<meta http-equiv="refresh" content="0;url=$link">'
     '<style>body{background:#000;color:#fff;font:17px system-ui;'
     'margin:96px 20px;text-align:center}a{display:block;background:#008bff;'
     'color:#fff;padding:14px;border-radius:8px;text-decoration:none;'
     'margin-top:24px}</style></head>'
-    '<body>Going back to Spotters<a href="$link">Open Spotters</a></body>'
+    '<body>Going back to Gym Partners<a href="$link">Open Gym Partners</a></body>'
     '</html>',
     headers: {
       'content-type': 'text/html; charset=utf-8',

@@ -85,13 +85,13 @@ enum Content {
 
   static func saved() -> Content {
     guard Account.read("token") != nil else {
-      return .message("Open Spotters to connect Hevy")
+      return .message("Open Gym Partners to connect Hevy")
     }
     guard let json = Account.read("home"),
       let home = try? JSONDecoder().decode(Home.self, from: Data(json.utf8))
-    else { return .message("Open Spotters to get your streaks") }
-    if home.needsReconnect { return .message("Open Spotters to connect Hevy again") }
-    if home.widget.pairs.isEmpty { return .message("Open Spotters to invite a partner") }
+    else { return .message("Open Gym Partners to get your streaks") }
+    if home.needsReconnect { return .message("Open Gym Partners to connect Hevy again") }
+    if home.widget.pairs.isEmpty { return .message("Open Gym Partners to invite a partner") }
     return .streaks(home.widget)
   }
 

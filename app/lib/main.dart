@@ -59,7 +59,7 @@ class App extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'Spotters',
+    title: 'Gym Partners',
     debugShowCheckedModeBanner: false,
     theme: appTheme,
     home: _Start(app: this),
@@ -269,7 +269,7 @@ class _StartState extends State<_Start> {
       return Scaffold(
         body: PageBody(
           children: [
-            const Text('Spotters', style: pageTitle),
+            const Text('Gym Partners', style: pageTitle),
             const SizedBox(height: 72),
             const Text(
               'How many days a week will you train?',
