@@ -72,12 +72,12 @@ jobs:
           (umask 077 && printf '%s' "$KEYSTORE" | base64 -d > "$ANDROID_KEYSTORE_FILE")
           flutter build apk --release \
             --build-number "$GITHUB_RUN_NUMBER" --dart-define "SERVER_URL=$SERVER_URL"
-          mv build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/spotters.apk"
+          mv build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/gym-partners.apk"
       - name: Publish the download
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/spotters.apk" \
+          gh release create "build-$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/gym-partners.apk" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Android build $GITHUB_RUN_NUMBER" \
-            --notes "Download spotters.apk on an Android phone and open it."
+            --notes "Download gym-partners.apk on an Android phone and open it."

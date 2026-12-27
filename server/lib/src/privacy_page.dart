@@ -22,7 +22,7 @@ String privacyPage({String? operator, String? email}) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>Spotters: privacy</title>
+<title>Gym Partners: privacy</title>
 <style>
 body{background:#000;color:#fff;font:17px/1.5 system-ui;margin:0 auto;max-width:640px;padding:40px 20px 72px}
 h1{font-size:32px;line-height:1.15;margin:0 0 12px}
@@ -34,7 +34,7 @@ a{color:#3da5ff}
 </head>
 <body>
 <h1>Privacy</h1>
-<p>Spotters keeps a gym streak between you and people you choose, from the workouts you log in Hevy. It is run by $who. It is an independent companion app, and Hevy does not operate, sponsor or endorse it.</p>
+<p>Gym Partners keeps a gym streak between you and people you choose, from the workouts you log in Hevy. It is run by $who. It is an independent companion app, and Hevy does not operate, sponsor or endorse it.</p>
 
 <h2>What we read from Hevy</h2>
 <p>Only after you connect, and only to read. We can't change anything in your Hevy account.</p>
@@ -67,7 +67,7 @@ a{color:#3da5ff}
 <p>You can ask for a copy of your data, or to have it corrected or deleted. $contact You can also complain to the data protection authority where you live.</p>
 
 <h2>Age</h2>
-<p>Spotters is for people aged 16 or over.</p>
+<p>Gym Partners is for people aged 16 or over.</p>
 
 <p style="color:#98989f;margin-top:32px">Last changed on 24 December 2026.</p>
 </body>

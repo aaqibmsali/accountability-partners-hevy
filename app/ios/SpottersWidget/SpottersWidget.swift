@@ -9,7 +9,7 @@ struct SpottersWidget: Widget {
       StreakView(entry: entry)
         .containerBackground(Color.panel, for: .widget)
     }
-    .configurationDisplayName("Spotters")
+    .configurationDisplayName("Gym Partners")
     .description("Your gym streaks with your partners, and your own week")
     .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     // The views have their own, so that they are the same on every phone.

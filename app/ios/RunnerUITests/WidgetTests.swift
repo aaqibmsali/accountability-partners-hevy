@@ -53,13 +53,13 @@ final class WidgetTests: XCTestCase {
 
   /// The sizes are pages: small, medium, large.
   private func addWidget(size: Int) {
-    let icons = homeScreen.icons.matching(identifier: "Spotters")
+    let icons = homeScreen.icons.matching(identifier: "Gym Partners")
     XCTAssertTrue(icons.firstMatch.waitForExistence(timeout: 20))
     // Until the app has moved out of the way, the icon seems to be elsewhere.
     sleep(3)
     // The widget counts as an icon too.
     guard let icon = icons.allElementsBoundByIndex.first(where: \.isHittable) else {
-      return XCTFail("Spotters is not on this page")
+      return XCTFail("Gym Partners is not on this page")
     }
     icon.press(forDuration: 1.5)
     let edit = homeScreen.buttons.matching(says("Edit Home Screen")).firstMatch
@@ -76,8 +76,8 @@ final class WidgetTests: XCTestCase {
     let search = homeScreen.searchFields.firstMatch
     XCTAssertTrue(search.waitForExistence(timeout: 20))
     search.tap()
-    search.typeText("Spotters")
-    let result = homeScreen.collectionViews.cells.matching(says("Spotters")).firstMatch
+    search.typeText("Gym Partners")
+    let result = homeScreen.collectionViews.cells.matching(says("Gym Partners")).firstMatch
     XCTAssertTrue(result.waitForExistence(timeout: 20))
     result.tap()
     let add = homeScreen.buttons.matching(says("Add Widget")).firstMatch
@@ -173,7 +173,7 @@ final class WidgetTests: XCTestCase {
     tap("Sign out", in: app)
     find("Connect with Hevy", in: app)
     XCUIDevice.shared.press(.home)
-    find("Open Spotters to connect Hevy", in: homeScreen)
+    find("Open Gym Partners to connect Hevy", in: homeScreen)
     outside("picture/signed-out")
   }
 

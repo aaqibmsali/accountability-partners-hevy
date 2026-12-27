@@ -183,7 +183,7 @@ class HomePage extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Expanded(child: Text('Spotters', style: pageTitle)),
+              const Expanded(child: Text('Gym Partners', style: pageTitle)),
               IconButton(
                 onPressed: onRefresh,
                 tooltip: 'Check for new workouts',
@@ -241,7 +241,7 @@ class HomePage extends StatelessWidget {
               text:
                   'See your streaks on your home screen, without opening the '
                   'app.'
-                  '${onAddWidget == null ? ' Touch and hold the home screen, tap Edit, then Add Widget, and search for Spotters.' : ''}',
+                  '${onAddWidget == null ? ' Touch and hold the home screen, tap Edit, then Add Widget, and search for Gym Partners.' : ''}',
               action: onAddWidget == null ? null : 'Add the widget',
               onPressed: onAddWidget,
             ),

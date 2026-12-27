@@ -102,7 +102,7 @@ void main() {
       tokenKey: List.filled(32, 7),
       operator: 'Someone <b>',
       contactEmail: 'privacy@app.test',
-      androidAppUrl: Uri.parse('https://files.test/spotters.apk'),
+      androidAppUrl: Uri.parse('https://files.test/gym-partners.apk'),
     );
     final client = MockClient((request) async {
       final response = await fake.handler(
@@ -500,7 +500,7 @@ void main() {
 
   test('the page to share offers only the versions that exist', () async {
     final page = await (await Browser(app).send('GET', '/get')).readAsString();
-    expect(page, contains('href="https://files.test/spotters.apk"'));
+    expect(page, contains('href="https://files.test/gym-partners.apk"'));
     expect(page, contains('Open in the browser'));
     expect(page, isNot(contains('iPhone')));
   });

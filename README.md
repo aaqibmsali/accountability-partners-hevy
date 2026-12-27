@@ -1,4 +1,4 @@
-# Spotters
+# Gym Partners
 
 Keep a gym streak with a partner, using the workouts you already log in
 [Hevy](https://www.hevyapp.com). Built for [Hevy Labs](https://www.hevyapp.com/labs/).
@@ -10,8 +10,7 @@ It lives on your phone's home screen. The widget shows your week and every strea
 so you don't need to open the app to check. The app is there for setting up and
 for the history.
 
-"Spotters" is a working name. It is an independent companion app, not made or
-endorsed by Hevy.
+Gym Partners is an independent companion app, not made or endorsed by Hevy.
 
 ## The rules
 
@@ -75,7 +74,7 @@ Send people to `<APP_URL>/get`. It leads to the iPhone, Android and browser
 versions. Until Hevy has reviewed the app, only 10 Hevy accounts can connect.
 
 The **Release** workflow makes the phone versions. It sends the iPhone app to
-TestFlight and puts `spotters.apk` on the releases page. To set it up once:
+TestFlight and puts `gym-partners.apk` on the releases page. To set it up once:
 
 1. On [developer.apple.com](https://developer.apple.com/account/resources/identifiers/list),
    under Identifiers, add the app group `group.com.aaqibsali.spotters`. Then add the
@@ -89,7 +88,7 @@ TestFlight and puts `spotters.apk` on the releases page. To set it up once:
    can't update the app they have:
 
    ```sh
-   openssl req -x509 -newkey rsa:2048 -days 10000 -subj /CN=Spotters -keyout key.pem -out cert.pem
+   openssl req -x509 -newkey rsa:2048 -days 10000 -subj /CN=GymPartners -keyout key.pem -out cert.pem
    openssl pkcs12 -export -name spotters -inkey key.pem -in cert.pem -out release.p12
    base64 -i release.p12 | pbcopy
    ```
