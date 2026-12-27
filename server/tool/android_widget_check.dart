@@ -273,6 +273,19 @@ Future<_Node> _find(String pattern) async {
           .toList();
       return _Node(said, left, top, right, bottom);
     }
+    // The warning can be up before the setting that hides it is on. One about
+    // our own app still fails the check.
+    final wait = RegExp(
+      r'text="(?!Gym Partners)[^"]* isn[^"]*t responding".*'
+      r'text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',
+      dotAll: true,
+    ).firstMatch(screen);
+    if (wait != null) {
+      final [left, top, right, bottom] = [
+        for (var i = 1; i <= 4; i++) int.parse(wait[i]!),
+      ];
+      await _shell('input tap ${(left + right) ~/ 2} ${(top + bottom) ~/ 2}');
+    }
     await _pause(1);
   }
   throw 'Not on the screen: $pattern';
